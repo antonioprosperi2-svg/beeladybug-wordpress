@@ -14,19 +14,16 @@ Inspect DOM layout and CSS issues on your pages: overflow, blocked clicks, !impo
 
 BeeLadybug inspects DOM layout and CSS on the front end of your site. It reports overflow, elements that block clicks, and conflicting `!important` rules, and it can export a full HTML report.
 
-The inspector stays off until an administrator turns it on. On any front-end page, click BeeLadybug in the admin bar. The same page reloads with `?beeladybug=1`, and only then are the inspector scripts loaded. Click the menu item again to remove the parameter and stop the inspector.
+On the public site, administrators (`manage_options`) always receive the inspector scripts, but the panel stays closed until they open it. Click BeeLadybug in the admin bar to open or close it. The click does not reload the page, does not change the URL, and leaves the scroll position where it is.
 
-Scripts are enqueued in this order:
+The choice is stored in the browser. Leave the inspector open and go to another page on the site: it opens there too.
+
+Scripts are printed in this order:
 
 1. `assets/entity-bridge.js`
 2. `assets/content.js`
 
-They are printed only when both of these are true:
-
-* The current user has the `manage_options` capability.
-* The URL contains the query parameter `beeladybug` set to `1`.
-
-The admin bar item is shown on the front end only. It does not appear in wp-admin, and it does not appear for other roles. Visitors who add `?beeladybug=1` themselves do not receive the scripts.
+They are printed only for a logged-in user with the `manage_options` capability, and only on the front end. The admin bar item follows the same rule. Visitors do not receive the scripts.
 
 Documentation: https://beeenginejs.com
 
@@ -35,7 +32,7 @@ Documentation: https://beeenginejs.com
 1. Upload the `beeladybug-wordpress` folder to `/wp-content/plugins/`, or install the plugin zip from Plugins, Add New, Upload Plugin.
 2. Activate BeeLadybug through the Plugins screen.
 3. Open the front end of the site while logged in as an administrator.
-4. Click BeeLadybug in the admin bar to turn the inspector on or off for the current page.
+4. Click BeeLadybug in the admin bar to open or close the inspector. The page does not reload.
 
 == Frequently Asked Questions ==
 
@@ -45,11 +42,11 @@ Only logged-in users with the `manage_options` capability. On a standard WordPre
 
 = How do I start and stop the inspector? =
 
-Visit a front-end page and click BeeLadybug in the admin bar. WordPress adds `?beeladybug=1` and loads the inspector. Click BeeLadybug again to remove that parameter. Other query parameters on the URL are left as they are.
+Visit a front-end page and click BeeLadybug in the admin bar. The inspector opens on the page you are already viewing. Click again to close it. The page does not reload, the address does not change, and the scroll position stays where it is. Leave it open, then open another page on the site: it stays open.
 
 = Will visitors see the inspector? =
 
-No. The scripts load only for an administrator who turned BeeLadybug on for that request.
+No. The scripts are added only for administrators. The panel stays closed until an administrator opens it.
 
 = Where is the documentation? =
 

@@ -19,97 +19,230 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 define( 'BEELADYBUG_VERSION', '1.0.0' );
-define( 'BEELADYBUG_QUERY_ARG', 'beeladybug' );
 
 /**
- * Whether this front-end request should run the inspector.
- *
- * Requires an administrator and the exact query parameter ?beeladybug=1.
- * The parameter is a read-only view flag, so it is not nonce-protected.
+ * Whether the current user may use the inspector on this public page.
  *
  * @return bool
  */
-function beeladybug_request_is_enabled() {
-	if ( is_admin() || ! current_user_can( 'manage_options' ) ) {
-		return false;
-	}
-
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only view flag, no stored state.
-	if ( ! isset( $_GET[ BEELADYBUG_QUERY_ARG ] ) ) {
-		return false;
-	}
-
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only view flag, no stored state.
-	$raw = wp_unslash( $_GET[ BEELADYBUG_QUERY_ARG ] );
-
-	return is_string( $raw ) && '1' === $raw;
-}
-
-/**
- * Current front-end URL with ?beeladybug=1 added or removed.
- *
- * @return string
- */
-function beeladybug_toggle_url() {
-	if ( beeladybug_request_is_enabled() ) {
-		return remove_query_arg( BEELADYBUG_QUERY_ARG );
-	}
-
-	return add_query_arg( BEELADYBUG_QUERY_ARG, '1' );
+function beeladybug_can_inspect() {
+	return ! is_admin() && current_user_can( 'manage_options' );
 }
 
 /**
  * Add the BeeLadybug admin bar item on the front end for administrators.
  *
+ * The item is a control, not a navigation link. The click handler opens and
+ * closes the inspector without changing the URL.
+ *
  * @param WP_Admin_Bar $wp_admin_bar Admin bar instance.
  */
 function beeladybug_admin_bar_menu( $wp_admin_bar ) {
-	if ( is_admin() || ! current_user_can( 'manage_options' ) ) {
+	if ( ! beeladybug_can_inspect() ) {
 		return;
-	}
-
-	$enabled = beeladybug_request_is_enabled();
-	$meta    = array(
-		'title' => $enabled
-			? __( 'Hide BeeLadybug on this page', 'beeladybug' )
-			: __( 'Inspect this page with BeeLadybug', 'beeladybug' ),
-	);
-
-	if ( $enabled ) {
-		$meta['class'] = 'beeladybug-is-active';
 	}
 
 	$wp_admin_bar->add_node(
 		array(
 			'id'    => 'beeladybug',
 			'title' => 'BeeLadybug',
-			'href'  => beeladybug_toggle_url(),
-			'meta'  => $meta,
+			'href'  => '#beeladybug',
+			'meta'  => array(
+				'title' => __( 'Inspect this page with BeeLadybug', 'beeladybug' ),
+				'class' => 'beeladybug-toggle',
+			),
 		)
 	);
 }
 add_action( 'admin_bar_menu', 'beeladybug_admin_bar_menu', 100 );
 
 /**
- * Mark the admin bar item while the inspector is active.
+ * Front-end styles for the closed inspector and the active admin bar item.
+ *
+ * The inspector bundle shows itself as soon as it loads. These rules keep
+ * that first paint closed until the toggle script adds `beeladybug-open`.
  */
-function beeladybug_admin_bar_styles() {
-	if ( ! beeladybug_request_is_enabled() || ! is_admin_bar_showing() ) {
+function beeladybug_enqueue_styles() {
+	if ( ! beeladybug_can_inspect() ) {
 		return;
 	}
 
+	wp_register_style( 'beeladybug', false, array(), BEELADYBUG_VERSION );
+	wp_enqueue_style( 'beeladybug' );
 	wp_add_inline_style(
-		'admin-bar',
-		'#wp-admin-bar-beeladybug.beeladybug-is-active > .ab-item{color:#ffd36a;}'
+		'beeladybug',
+		'bee-ladybug-overlay{visibility:hidden !important}'
+		. 'html.beeladybug-open bee-ladybug-overlay{visibility:visible !important}'
+		. 'html:not(.beeladybug-open) [data-bee-ladybug-dom],'
+		. 'html:not(.beeladybug-open) [data-bee-ladybug-canvas],'
+		. 'html:not(.beeladybug-open) [data-bee-ladybug-css]{display:none !important}'
+		. '#wp-admin-bar-beeladybug.beeladybug-is-active > .ab-item{color:#ffd36a}'
 	);
 }
-add_action( 'wp_enqueue_scripts', 'beeladybug_admin_bar_styles', 20 );
+add_action( 'wp_enqueue_scripts', 'beeladybug_enqueue_styles' );
 
 /**
- * Load entity-bridge.js and then content.js for an enabled front-end request.
+ * Script that toggles the inspector already started by content.js.
+ *
+ * content.js is not modified. It publishes the running instance on
+ * globalThis.__BEE_LADYBUG_EXTENSION__.core, which exposes show, hide, and toggle.
+ *
+ * @return string
+ */
+function beeladybug_toggle_script() {
+	$config = array(
+		'storageKey'  => 'beeladybug.open',
+		'stateKey'    => '__BEE_LADYBUG_EXTENSION__',
+		'openLabel'   => __( 'Hide BeeLadybug on this page', 'beeladybug' ),
+		'closedLabel' => __( 'Inspect this page with BeeLadybug', 'beeladybug' ),
+	);
+
+	$script = <<<'JS'
+(function (config) {
+  function readOpen() {
+    try {
+      return window.localStorage.getItem(config.storageKey) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function writeOpen(open) {
+    try {
+      window.localStorage.setItem(config.storageKey, open ? "1" : "0");
+    } catch (err) {}
+  }
+
+  function getCore() {
+    var state = window[config.stateKey];
+    if (!state || !state.core) return null;
+    var core = state.core;
+    if (typeof core.show !== "function" || typeof core.hide !== "function") return null;
+    return core;
+  }
+
+  function paint(open) {
+    document.documentElement.classList.toggle("beeladybug-open", !!open);
+    var item = document.getElementById("wp-admin-bar-beeladybug");
+    if (!item) return;
+    item.classList.toggle("beeladybug-is-active", !!open);
+    var link = item.querySelector("a");
+    if (!link) return;
+    link.setAttribute("aria-pressed", open ? "true" : "false");
+    link.setAttribute("title", open ? config.openLabel : config.closedLabel);
+  }
+
+  function remember(open) {
+    writeOpen(open);
+    paint(open);
+  }
+
+  function bind(core) {
+    if (core.__beeladybugBound) return;
+    var show = core.show;
+    var hide = core.hide;
+    core.show = function () {
+      var result = show.call(this);
+      remember(true);
+      return result;
+    };
+    core.hide = function () {
+      var result = hide.call(this);
+      remember(false);
+      return result;
+    };
+    core.__beeladybugBound = true;
+  }
+
+  function applyStored() {
+    var core = getCore();
+    if (!core) return false;
+    bind(core);
+    if (readOpen()) core.show();
+    else core.hide();
+    return true;
+  }
+
+  function scroll() {
+    return {
+      left: window.pageXOffset || document.documentElement.scrollLeft || 0,
+      top: window.pageYOffset || document.documentElement.scrollTop || 0
+    };
+  }
+
+  function keepScroll(position) {
+    var left = window.pageXOffset || document.documentElement.scrollLeft || 0;
+    var top = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (left !== position.left || top !== position.top) {
+      window.scrollTo(position.left, position.top);
+    }
+  }
+
+  function toggleLink(target) {
+    var node = target;
+    if (!node) return null;
+    if (node.nodeType !== 1) node = node.parentElement;
+    if (!node || typeof node.closest !== "function") return null;
+    return node.closest("#wp-admin-bar-beeladybug a");
+  }
+
+  document.addEventListener("click", function (event) {
+    if (!toggleLink(event.target)) return;
+    event.preventDefault();
+    var position = scroll();
+    var core = getCore();
+    if (core && typeof core.toggle === "function") {
+      bind(core);
+      core.toggle();
+    }
+    keepScroll(position);
+    window.requestAnimationFrame(function () {
+      keepScroll(position);
+    });
+  }, true);
+
+  document.addEventListener("auxclick", function (event) {
+    if (!toggleLink(event.target)) return;
+    event.preventDefault();
+  }, true);
+
+  function watchCore() {
+    if (applyStored()) return;
+    var frames = 0;
+    function step() {
+      frames += 1;
+      if (applyStored() || frames >= 60) return;
+      window.requestAnimationFrame(step);
+    }
+    window.requestAnimationFrame(step);
+  }
+
+  watchCore();
+
+  function paintBar() {
+    var core = getCore();
+    paint(!!(core && core.visible));
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", paintBar);
+  } else {
+    paintBar();
+  }
+})(
+JS;
+
+	return $script . wp_json_encode( $config ) . ');';
+}
+
+/**
+ * Load entity-bridge.js and then content.js for administrators on the public site.
+ *
+ * The bundle starts visible. The inline script closes it unless localStorage
+ * says the administrator left it open.
  */
 function beeladybug_enqueue_scripts() {
-	if ( ! beeladybug_request_is_enabled() ) {
+	if ( ! beeladybug_can_inspect() ) {
 		return;
 	}
 
@@ -128,6 +261,8 @@ function beeladybug_enqueue_scripts() {
 		BEELADYBUG_VERSION,
 		true
 	);
+
+	wp_add_inline_script( 'beeladybug-content', beeladybug_toggle_script(), 'after' );
 }
 add_action( 'wp_enqueue_scripts', 'beeladybug_enqueue_scripts' );
 
