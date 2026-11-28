@@ -53,6 +53,14 @@ No. The scripts are added only for administrators. The panel stays closed until 
 https://beeenginejs.com
 
 The Plugins list also shows a Documentation link beside Deactivate.
+== Source Code ==
+
+The file assets/content.js is a built bundle. The full, human-readable source code is available on GitHub:
+
+* Plugin: https://github.com/antonioprosperi2-svg/beeladybug-wordpress
+* Inspector source: https://github.com/antonioprosperi2-svg/BeeLadybug-universal
+
+BeeLadybug makes no external requests and collects no data. The HTML report is generated in your browser and downloaded to your computer.
 
 == Changelog ==
 
