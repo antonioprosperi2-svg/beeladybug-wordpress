@@ -11,6 +11,18 @@ Inspect DOM layout and CSS issues on your own WordPress site, right from the adm
 
 Same inspector as the BeeLadybug browser extension, packaged as a WordPress plugin. No extension needed.
 
+## Description
+
+BeeLadybug is a layout and CSS inspector for your own WordPress site. It works on the public pages, opens from the admin bar, and shows what is wrong on the page you are looking at: content that overflows its container, elements that cover a button or a link and block the click, `!important` rules that fight each other, and stacking contexts.
+
+While it is open it also shows live FPS, DOM node count, DOM mutations and details about the element under the pointer. When you are done, one click (or `F8`) exports a full HTML report that downloads to your computer.
+
+Only administrators (users with the `manage_options` capability) can use it. Visitors and other roles never receive the scripts, and the panel stays closed until an administrator opens it. Opening and closing does not reload the page, does not change the URL, and keeps the scroll position. The choice is remembered in the browser, so if you leave it open and go to another page of the site, it opens there too.
+
+BeeLadybug makes no external requests and collects no data. The HTML report is generated in your browser and saved to your Downloads folder, not to your server.
+
+It is open source under the GPLv2 or later. Documentation and screenshots: [beeenginejs.com/ladybug/plugin](https://beeenginejs.com/ladybug/plugin/).
+
 ## Features
 
 - **BeeLadybug** button in the admin bar on the public site
