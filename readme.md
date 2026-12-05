@@ -8,6 +8,8 @@
 [![Firefox Add-ons](https://img.shields.io/amo/v/beeladybug-inspector?label=Firefox%20Add-ons&logo=firefox-browser)](https://addons.mozilla.org/it/firefox/addon/beeladybug-inspector/)
 [![Download on itch.io](https://img.shields.io/badge/itch.io-BeeLadybug-fa5c5c?the-badge&logo=itchdotio&logoColor=white)](https://antonioprosperi.itch.io/beeladybug)
 
+🎮 Also on itch.io: download BeeLadybug and see my other projects on [my itch.io page](https://antonioprosperi.itch.io/).
+
 Inspect DOM layout and CSS issues on your own WordPress site, right from the admin bar. Overflow, blocked clicks, `!important` conflicts, stacking contexts. Export a full HTML report.
 
 Same inspector as the BeeLadybug browser extension, packaged as a WordPress plugin. No extension needed.
