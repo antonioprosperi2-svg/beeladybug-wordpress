@@ -6,6 +6,7 @@
 [![GitHub release](https://img.shields.io/github/v/release/antonioprosperi2-svg/beeladybug-wordpress)](https://github.com/antonioprosperi2-svg/beeladybug-wordpress/releases)
 [![Chrome Web Store](https://img.shields.io/badge/Chrome-Web%20Store-4285f4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/beeladybug/hoeblomajmbdbgkklcggiiolhigfkpak)
 [![Firefox Add-ons](https://img.shields.io/amo/v/beeladybug-inspector?label=Firefox%20Add-ons&logo=firefox-browser)](https://addons.mozilla.org/it/firefox/addon/beeladybug-inspector/)
+[![Download on itch.io](https://img.shields.io/badge/itch.io-BeeLadybug-fa5c5c?the-badge&logo=itchdotio&logoColor=white)](https://antonioprosperi.itch.io/beeladybug)
 
 Inspect DOM layout and CSS issues on your own WordPress site, right from the admin bar. Overflow, blocked clicks, `!important` conflicts, stacking contexts. Export a full HTML report.
 
