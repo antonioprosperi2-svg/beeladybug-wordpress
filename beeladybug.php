@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BeeLadybug
  * Description: Inspect DOM layout and CSS issues on your pages: overflow, blocked clicks, !important conflicts. Export a full HTML report.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Antonio Prosperi
  * Author URI: https://beeenginejs.com
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BEELADYBUG_VERSION', '1.0.0' );
+define( 'BEELADYBUG_VERSION', '1.0.1' );
 
 /**
  * Whether the current user may use the inspector on this public page.

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 WordPress.org does not read this file. The directory listing uses the Changelog section in `readme.txt`. Update both when you release a version.
 
+## [1.0.1] - 2026-12-06
+
+### Changed
+
+- Bundled BeeLadybug library updated from 0.6.14 to 0.6.19: sim-time rounding (the overlay no longer shows 00:60.0), overlay panel no longer uses innerHTML, safer destroy/options/payload handling, keyboard fixes inside shadow DOM.
+
 ## [1.0.0] - 2026-11-27
 
 ### Added
@@ -17,4 +23,5 @@ WordPress.org does not read this file. The directory listing uses the Changelog 
 - Open or closed state is remembered in `localStorage` across front-end pages.
 - Documentation link beside Deactivate on the Plugins screen.
 
+[1.0.1]: https://beeenginejs.com
 [1.0.0]: https://beeenginejs.com

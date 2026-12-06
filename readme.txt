@@ -3,7 +3,7 @@ Contributors: antonioprosperi
 Tags: debug, css, layout, inspector, developer
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -29,7 +29,7 @@ Documentation: https://beeenginejs.com
 
 == Installation ==
 
-1. Upload the `beeladybug-wordpress` folder to `/wp-content/plugins/`, or install the plugin zip from Plugins, Add New, Upload Plugin.
+1. Upload the `beeladybug` folder to `/wp-content/plugins/`, or install the plugin zip from Plugins, Add New, Upload Plugin.
 2. Activate BeeLadybug through the Plugins screen.
 3. Open the front end of the site while logged in as an administrator.
 4. Click BeeLadybug in the admin bar to open or close the inspector. The page does not reload.
@@ -60,9 +60,14 @@ The file assets/content.js is a built bundle. The full, human-readable source co
 * Plugin: https://github.com/antonioprosperi2-svg/beeladybug-wordpress
 * Inspector source: https://github.com/antonioprosperi2-svg/BeeLadybug-universal
 
+The bundled BeeLadybug library is released under the MIT license, which is compatible with the GPLv2 or later license of this plugin.
+
 BeeLadybug makes no external requests and collects no data. The HTML report is generated in your browser and downloaded to your computer.
 
 == Changelog ==
+
+= 1.0.1 =
+* Bundled BeeLadybug library updated from 0.6.14 to 0.6.19: sim-time rounding (the overlay no longer shows 00:60.0), overlay panel no longer uses innerHTML, safer destroy/options/payload handling, keyboard fixes inside shadow DOM.
 
 = 1.0.0 =
 * Initial release.

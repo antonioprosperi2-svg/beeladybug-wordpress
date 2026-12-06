@@ -2,9 +2,9 @@
 (() => {
   // src/core/UIOverlay.js
   function formatSimTime(ms) {
-    const total = Math.max(0, ms) / 1e3;
-    const m = Math.floor(total / 60);
-    const s = total - m * 60;
+    const tenths = Math.round(Math.max(0, ms) / 100);
+    const m = Math.floor(tenths / 600);
+    const s = tenths % 600 / 10;
     return `${String(m).padStart(2, "0")}:${s.toFixed(1).padStart(4, "0")}`;
   }
   var HOST_TAG = "bee-ladybug-overlay";
@@ -678,87 +678,247 @@
       }
       this.#host = document.createElement(HOST_TAG);
       this.#root = this.#host.attachShadow({ mode: "open" });
-      this.#root.innerHTML = `
-            <style>${STYLES}</style>
-            <div class="bl-root" data-visible="true">
-              <button class="bl-pill" data-el="pill" type="button" hidden aria-label="Open BeeLadybug panel">
-                <span class="bl-mark" aria-hidden="true"></span>
-                <span data-el="pillFps">\u2014</span>
-              </button>
-              <div class="bl-panel">
-                <div class="bl-scan"></div>
-                <div class="bl-head">
-                  <span class="bl-mark" aria-hidden="true"></span>
-                  <span class="bl-title">BEE LADYBUG</span>
-                  <span class="bl-badge">CORE</span>
-                  <span class="bl-mode-wrap">
-                    <span class="bl-mode" data-el="mode">LIVE</span>
-                    <button class="bl-size" data-el="wide" type="button" aria-pressed="false" aria-label="Wide panel">WIDE</button>
-                    <button class="bl-size" data-el="pillToggle" type="button" aria-pressed="false" aria-label="Reduce to a pill">PILL</button>
-                    <button class="bl-info" type="button" aria-describedby="bl-freeze-tip" aria-label="Freeze stops the simulated clock, not this overlay">
-                      <span aria-hidden="true">\u24D8</span>
-                      <span class="bl-info-tip" id="bl-freeze-tip">Freeze does not stop this overlay. It only stops the simulated clock. Adapters must listen for the sys event (op: freeze).</span>
-                    </button>
-                  </span>
-                </div>
-                <div class="bl-scroll">
-                <section class="bl-section" data-section="status" data-open="true">
-                  <button class="bl-section-toggle" type="button" data-section-toggle aria-expanded="true">STATUS</button>
-                  <div class="bl-section-body">
-                <div class="bl-stats">
-                  <div>HOST <b data-el="hostFps">\u2014</b></div>
-                  <div>CORE <b data-el="coreFps">\u2014</b></div>
-                  <div>FRAME <b data-el="frame">0</b></div>
-                  <div>SIM <b data-el="sim">00:00.0</b></div>
-                </div>
-                <div class="bl-graph-wrap">
-                  <canvas class="bl-graph" data-el="graph" width="336" height="52"></canvas>
-                  <div class="bl-graph-label">
-                    <span data-el="graphName">HISTORY</span>
-                    <span data-el="graphStats">min \u2014  max \u2014</span>
-                  </div>
-                </div>
-                <div class="bl-hud" data-el="hud"></div>
-                  </div>
-                </section>
-                <section class="bl-section" data-el="issues" data-section="issues" data-open="true" hidden>
-                  <button class="bl-section-toggle" type="button" data-section-toggle aria-expanded="true">ISSUES</button>
-                  <div class="bl-section-body">
-                    <div class="bl-legend">
-                      <span><i class="bl-dot bug"></i>bug</span>
-                      <span><i class="bl-dot info"></i>info</span>
-                    </div>
-                    <div data-el="issues-list"></div>
-                    <div data-el="notes"></div>
-                  </div>
-                </section>
-                <section class="bl-section" data-el="inspect" data-section="inspect" data-open="true" hidden>
-                  <button class="bl-section-toggle" type="button" data-section-toggle aria-expanded="true">INSPECT</button>
-                  <div class="bl-section-body">
-                    <div class="bl-detail" data-el="detail" hidden></div>
-                  </div>
-                </section>
-                <section class="bl-section" data-section="events" data-open="true">
-                  <button class="bl-section-toggle" type="button" data-section-toggle aria-expanded="true">EVENTS</button>
-                  <div class="bl-section-body">
-                    <div class="bl-console" data-el="console" role="log" aria-live="polite"></div>
-                  </div>
-                </section>
-                </div>
-                <div class="bl-foot">
-                  <button class="bl-btn" data-act="slow" type="button">F3 SLOW</button>
-                  <button class="bl-btn" data-act="freeze" type="button">F4 STOP</button>
-                  <button class="bl-btn" data-act="live" type="button">1x LIVE</button>
-                  <button class="bl-btn" data-act="export" type="button">F8 EXPORT</button>
-                  <span class="bl-hotkeys" data-el="hotkeys"></span>
-                  <button class="bl-btn" data-act="ask" type="button">ASK AI</button>
-                  <span class="bl-providers" data-el="providers"></span>
-                  <span class="bl-adapters" data-el="adapters"></span>
-                  <span class="bl-hint">F2 overlay \xB7 F8 export</span>
-                </div>
-              </div>
-            </div>
-        `;
+      const style = document.createElement("style");
+      style.textContent = STYLES;
+      const overlay = document.createElement("div");
+      overlay.className = "bl-root";
+      overlay.setAttribute("data-visible", "true");
+      const pill = document.createElement("button");
+      pill.className = "bl-pill";
+      pill.setAttribute("data-el", "pill");
+      pill.type = "button";
+      pill.hidden = true;
+      pill.setAttribute("aria-label", "Open BeeLadybug panel");
+      const pillMark = document.createElement("span");
+      pillMark.className = "bl-mark";
+      pillMark.setAttribute("aria-hidden", "true");
+      const pillFps = document.createElement("span");
+      pillFps.setAttribute("data-el", "pillFps");
+      pillFps.textContent = "\u2014";
+      pill.append(pillMark, pillFps);
+      const panel = document.createElement("div");
+      panel.className = "bl-panel";
+      const scan = document.createElement("div");
+      scan.className = "bl-scan";
+      const head = document.createElement("div");
+      head.className = "bl-head";
+      const headMark = document.createElement("span");
+      headMark.className = "bl-mark";
+      headMark.setAttribute("aria-hidden", "true");
+      const title = document.createElement("span");
+      title.className = "bl-title";
+      title.textContent = "BEE LADYBUG";
+      const badge = document.createElement("span");
+      badge.className = "bl-badge";
+      badge.textContent = "CORE";
+      const modeWrap = document.createElement("span");
+      modeWrap.className = "bl-mode-wrap";
+      const mode = document.createElement("span");
+      mode.className = "bl-mode";
+      mode.setAttribute("data-el", "mode");
+      mode.textContent = "LIVE";
+      const wideBtn = document.createElement("button");
+      wideBtn.className = "bl-size";
+      wideBtn.setAttribute("data-el", "wide");
+      wideBtn.type = "button";
+      wideBtn.setAttribute("aria-pressed", "false");
+      wideBtn.setAttribute("aria-label", "Wide panel");
+      wideBtn.textContent = "WIDE";
+      const pillToggle = document.createElement("button");
+      pillToggle.className = "bl-size";
+      pillToggle.setAttribute("data-el", "pillToggle");
+      pillToggle.type = "button";
+      pillToggle.setAttribute("aria-pressed", "false");
+      pillToggle.setAttribute("aria-label", "Reduce to a pill");
+      pillToggle.textContent = "PILL";
+      const infoBtn = document.createElement("button");
+      infoBtn.className = "bl-info";
+      infoBtn.type = "button";
+      infoBtn.setAttribute("aria-describedby", "bl-freeze-tip");
+      infoBtn.setAttribute("aria-label", "Freeze stops the simulated clock, not this overlay");
+      const infoIcon = document.createElement("span");
+      infoIcon.setAttribute("aria-hidden", "true");
+      infoIcon.textContent = "\u24D8";
+      const infoTip = document.createElement("span");
+      infoTip.className = "bl-info-tip";
+      infoTip.id = "bl-freeze-tip";
+      infoTip.textContent = "Freeze does not stop this overlay. It only stops the simulated clock. Adapters must listen for the sys event (op: freeze).";
+      infoBtn.append(infoIcon, infoTip);
+      modeWrap.append(mode, wideBtn, pillToggle, infoBtn);
+      head.append(headMark, title, badge, modeWrap);
+      const scroll = document.createElement("div");
+      scroll.className = "bl-scroll";
+      const status = document.createElement("section");
+      status.className = "bl-section";
+      status.setAttribute("data-section", "status");
+      status.setAttribute("data-open", "true");
+      const statusToggle = document.createElement("button");
+      statusToggle.className = "bl-section-toggle";
+      statusToggle.type = "button";
+      statusToggle.setAttribute("data-section-toggle", "");
+      statusToggle.setAttribute("aria-expanded", "true");
+      statusToggle.textContent = "STATUS";
+      const statusBody = document.createElement("div");
+      statusBody.className = "bl-section-body";
+      const stats = document.createElement("div");
+      stats.className = "bl-stats";
+      const hostStat = document.createElement("div");
+      const hostFps = document.createElement("b");
+      hostFps.setAttribute("data-el", "hostFps");
+      hostFps.textContent = "\u2014";
+      hostStat.append("HOST ", hostFps);
+      const coreStat = document.createElement("div");
+      const coreFps = document.createElement("b");
+      coreFps.setAttribute("data-el", "coreFps");
+      coreFps.textContent = "\u2014";
+      coreStat.append("CORE ", coreFps);
+      const frameStat = document.createElement("div");
+      const frameEl = document.createElement("b");
+      frameEl.setAttribute("data-el", "frame");
+      frameEl.textContent = "0";
+      frameStat.append("FRAME ", frameEl);
+      const simStat = document.createElement("div");
+      const simEl = document.createElement("b");
+      simEl.setAttribute("data-el", "sim");
+      simEl.textContent = "00:00.0";
+      simStat.append("SIM ", simEl);
+      stats.append(hostStat, coreStat, frameStat, simStat);
+      const graphWrap = document.createElement("div");
+      graphWrap.className = "bl-graph-wrap";
+      const graph = document.createElement("canvas");
+      graph.className = "bl-graph";
+      graph.setAttribute("data-el", "graph");
+      graph.width = 336;
+      graph.height = 52;
+      const graphLabel = document.createElement("div");
+      graphLabel.className = "bl-graph-label";
+      const graphName = document.createElement("span");
+      graphName.setAttribute("data-el", "graphName");
+      graphName.textContent = "HISTORY";
+      const graphStats = document.createElement("span");
+      graphStats.setAttribute("data-el", "graphStats");
+      graphStats.textContent = "min \u2014  max \u2014";
+      graphLabel.append(graphName, graphStats);
+      graphWrap.append(graph, graphLabel);
+      const hud = document.createElement("div");
+      hud.className = "bl-hud";
+      hud.setAttribute("data-el", "hud");
+      statusBody.append(stats, graphWrap, hud);
+      status.append(statusToggle, statusBody);
+      const issues = document.createElement("section");
+      issues.className = "bl-section";
+      issues.setAttribute("data-el", "issues");
+      issues.setAttribute("data-section", "issues");
+      issues.setAttribute("data-open", "true");
+      issues.hidden = true;
+      const issuesToggle = document.createElement("button");
+      issuesToggle.className = "bl-section-toggle";
+      issuesToggle.type = "button";
+      issuesToggle.setAttribute("data-section-toggle", "");
+      issuesToggle.setAttribute("aria-expanded", "true");
+      issuesToggle.textContent = "ISSUES";
+      const issuesBody = document.createElement("div");
+      issuesBody.className = "bl-section-body";
+      const legend = document.createElement("div");
+      legend.className = "bl-legend";
+      const bugSpan = document.createElement("span");
+      const bugDot = document.createElement("i");
+      bugDot.className = "bl-dot bug";
+      bugSpan.append(bugDot, "bug");
+      const infoSpan = document.createElement("span");
+      const infoDot = document.createElement("i");
+      infoDot.className = "bl-dot info";
+      infoSpan.append(infoDot, "info");
+      legend.append(bugSpan, infoSpan);
+      const issuesList = document.createElement("div");
+      issuesList.setAttribute("data-el", "issues-list");
+      const notesEl = document.createElement("div");
+      notesEl.setAttribute("data-el", "notes");
+      issuesBody.append(legend, issuesList, notesEl);
+      issues.append(issuesToggle, issuesBody);
+      const inspect = document.createElement("section");
+      inspect.className = "bl-section";
+      inspect.setAttribute("data-el", "inspect");
+      inspect.setAttribute("data-section", "inspect");
+      inspect.setAttribute("data-open", "true");
+      inspect.hidden = true;
+      const inspectToggle = document.createElement("button");
+      inspectToggle.className = "bl-section-toggle";
+      inspectToggle.type = "button";
+      inspectToggle.setAttribute("data-section-toggle", "");
+      inspectToggle.setAttribute("aria-expanded", "true");
+      inspectToggle.textContent = "INSPECT";
+      const inspectBody = document.createElement("div");
+      inspectBody.className = "bl-section-body";
+      const detail = document.createElement("div");
+      detail.className = "bl-detail";
+      detail.setAttribute("data-el", "detail");
+      detail.hidden = true;
+      inspectBody.append(detail);
+      inspect.append(inspectToggle, inspectBody);
+      const events = document.createElement("section");
+      events.className = "bl-section";
+      events.setAttribute("data-section", "events");
+      events.setAttribute("data-open", "true");
+      const eventsToggle = document.createElement("button");
+      eventsToggle.className = "bl-section-toggle";
+      eventsToggle.type = "button";
+      eventsToggle.setAttribute("data-section-toggle", "");
+      eventsToggle.setAttribute("aria-expanded", "true");
+      eventsToggle.textContent = "EVENTS";
+      const eventsBody = document.createElement("div");
+      eventsBody.className = "bl-section-body";
+      const consoleBox = document.createElement("div");
+      consoleBox.className = "bl-console";
+      consoleBox.setAttribute("data-el", "console");
+      consoleBox.setAttribute("role", "log");
+      consoleBox.setAttribute("aria-live", "polite");
+      eventsBody.append(consoleBox);
+      events.append(eventsToggle, eventsBody);
+      scroll.append(status, issues, inspect, events);
+      const foot = document.createElement("div");
+      foot.className = "bl-foot";
+      const slowBtn = document.createElement("button");
+      slowBtn.className = "bl-btn";
+      slowBtn.setAttribute("data-act", "slow");
+      slowBtn.type = "button";
+      slowBtn.textContent = "F3 SLOW";
+      const freezeBtn = document.createElement("button");
+      freezeBtn.className = "bl-btn";
+      freezeBtn.setAttribute("data-act", "freeze");
+      freezeBtn.type = "button";
+      freezeBtn.textContent = "F4 STOP";
+      const liveBtn = document.createElement("button");
+      liveBtn.className = "bl-btn";
+      liveBtn.setAttribute("data-act", "live");
+      liveBtn.type = "button";
+      liveBtn.textContent = "1x LIVE";
+      const exportBtn = document.createElement("button");
+      exportBtn.className = "bl-btn";
+      exportBtn.setAttribute("data-act", "export");
+      exportBtn.type = "button";
+      exportBtn.textContent = "F8 EXPORT";
+      const hotkeys = document.createElement("span");
+      hotkeys.className = "bl-hotkeys";
+      hotkeys.setAttribute("data-el", "hotkeys");
+      const askBtn = document.createElement("button");
+      askBtn.className = "bl-btn";
+      askBtn.setAttribute("data-act", "ask");
+      askBtn.type = "button";
+      askBtn.textContent = "ASK AI";
+      const providers = document.createElement("span");
+      providers.className = "bl-providers";
+      providers.setAttribute("data-el", "providers");
+      const adapters = document.createElement("span");
+      adapters.className = "bl-adapters";
+      adapters.setAttribute("data-el", "adapters");
+      const hint = document.createElement("span");
+      hint.className = "bl-hint";
+      hint.textContent = "F2 overlay \xB7 F8 export";
+      foot.append(slowBtn, freezeBtn, liveBtn, exportBtn, hotkeys, askBtn, providers, adapters, hint);
+      panel.append(scan, head, scroll, foot);
+      overlay.append(pill, panel);
+      this.#root.replaceChildren(style, overlay);
       this.#els = {
         root: this.#root.querySelector(".bl-root"),
         mode: this.#root.querySelector('[data-el="mode"]'),
@@ -902,19 +1062,24 @@
       const box = this.#els.detail;
       const section = this.#els.inspect;
       if (!list.length) {
-        box.innerHTML = "";
+        box.replaceChildren();
         box.hidden = true;
         if (section) section.hidden = true;
         return this;
       }
-      let html = "";
+      const detailNodes = [];
       for (let i = 0; i < list.length; i++) {
         const level = list[i].level === "error" || list[i].level === "warn" ? list[i].level : "info";
-        html += `<button type="button" data-detail="${i}" data-level="${level}">${escapeHtml(list[i].text)}</button>`;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("data-detail", String(i));
+        button.setAttribute("data-level", level);
+        button.textContent = String(list[i].text);
+        detailNodes.push(button);
       }
       box.hidden = false;
       if (section) section.hidden = false;
-      box.innerHTML = html;
+      box.replaceChildren(...detailNodes);
       return this;
     }
     /**
@@ -935,34 +1100,50 @@
       this.#issueNotes = notes;
       const section = this.#els.issues;
       if (!capped.length && !notes.length) {
-        this.#els.issuesList.innerHTML = "";
-        this.#els.notes.innerHTML = "";
+        this.#els.issuesList.replaceChildren();
+        this.#els.notes.replaceChildren();
         section.hidden = true;
         return this;
       }
-      let html = "";
+      const causeNodes = [];
       for (let i = 0; i < capped.length; i++) {
         const item = capped[i];
         const targets = Array.isArray(item.targets) ? item.targets : [];
         const many = targets.length > 1;
         const open = many && this.#openCauses.has(item.key || item.text);
-        html += `<div class="bl-cause" data-open="${open ? "true" : "false"}">`;
-        html += `<button type="button" data-issue="${i}">${many ? open ? "\u25BE " : "\u25B8 " : ""}${escapeHtml(item.text)}</button>`;
+        const cause = document.createElement("div");
+        cause.className = "bl-cause";
+        cause.setAttribute("data-open", open ? "true" : "false");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("data-issue", String(i));
+        button.textContent = `${many ? open ? "\u25BE " : "\u25B8 " : ""}${item.text}`;
+        cause.append(button);
         if (many) {
-          html += `<div class="bl-cause-kids"${open ? "" : " hidden"}>`;
+          const kids = document.createElement("div");
+          kids.className = "bl-cause-kids";
+          if (!open) kids.hidden = true;
           for (let j = 0; j < targets.length; j++) {
-            html += `<button type="button" data-issue="${i}" data-target="${j}">${escapeHtml(targets[j].text)}</button>`;
+            const child = document.createElement("button");
+            child.type = "button";
+            child.setAttribute("data-issue", String(i));
+            child.setAttribute("data-target", String(j));
+            child.textContent = String(targets[j].text);
+            kids.append(child);
           }
-          html += "</div>";
+          cause.append(kids);
         }
-        html += "</div>";
+        causeNodes.push(cause);
       }
-      this.#els.issuesList.innerHTML = html;
-      let noteHtml = "";
+      this.#els.issuesList.replaceChildren(...causeNodes);
+      const noteNodes = [];
       for (let i = 0; i < notes.length; i++) {
-        noteHtml += `<div class="bl-note">${escapeHtml(notes[i].text)}</div>`;
+        const note = document.createElement("div");
+        note.className = "bl-note";
+        note.textContent = String(notes[i].text);
+        noteNodes.push(note);
       }
-      this.#els.notes.innerHTML = noteHtml;
+      this.#els.notes.replaceChildren(...noteNodes);
       section.hidden = false;
       return this;
     }
@@ -977,10 +1158,10 @@
     onClear(channel) {
       if (!this.#els) return;
       if (!channel || channel === "logs") {
-        this.#els.console.innerHTML = "";
+        this.#els.console.replaceChildren();
         this.#lastLogId = 0;
       }
-      if (!channel || channel === "hud") this.#els.hud.innerHTML = "";
+      if (!channel || channel === "hud") this.#els.hud.replaceChildren();
     }
     render() {
       if (!this.#els || !this.core) return;
@@ -1018,7 +1199,16 @@
       const level = packet.level || "info";
       line.className = `bl-line ${level}`;
       const msg = packet.payload.message ?? packet.payload.value ?? packet.type;
-      line.innerHTML = `<span class="t">${formatSimTime(packet.simTime)}</span><span class="s">${escapeHtml(packet.source)}</span><span class="m">${escapeHtml(String(msg))}</span>`;
+      const time = document.createElement("span");
+      time.className = "t";
+      time.textContent = formatSimTime(packet.simTime);
+      const source = document.createElement("span");
+      source.className = "s";
+      source.textContent = String(packet.source);
+      const message = document.createElement("span");
+      message.className = "m";
+      message.textContent = String(msg);
+      line.append(time, source, message);
       this.#els.console.appendChild(line);
       const max = this.core.maxLogs;
       while (this.#els.console.childElementCount > max) {
@@ -1029,17 +1219,29 @@
       const skip = /* @__PURE__ */ new Set(["frame", "sim", "scale", "fps"]);
       const keys = Object.keys(hud).filter((k) => !skip.has(k));
       if (!keys.length) {
-        this.#els.hud.innerHTML = `<span class="bl-k">idle</span><span class="bl-v">no adapter data</span>`;
+        const idleKey = document.createElement("span");
+        idleKey.className = "bl-k";
+        idleKey.textContent = "idle";
+        const idleValue = document.createElement("span");
+        idleValue.className = "bl-v";
+        idleValue.textContent = "no adapter data";
+        this.#els.hud.replaceChildren(idleKey, idleValue);
         return;
       }
-      let html = "";
+      const hudNodes = [];
       for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
         const entry = hud[key];
         const unit = entry.unit ? ` ${entry.unit}` : "";
-        html += `<span class="bl-k">${escapeHtml(key)}</span><span class="bl-v">${escapeHtml(fmtHud(entry.value))}${escapeHtml(unit)}</span>`;
+        const keyEl = document.createElement("span");
+        keyEl.className = "bl-k";
+        keyEl.textContent = key;
+        const valueEl = document.createElement("span");
+        valueEl.className = "bl-v";
+        valueEl.textContent = `${fmtHud(entry.value)}${unit}`;
+        hudNodes.push(keyEl, valueEl);
       }
-      this.#els.hud.innerHTML = html;
+      this.#els.hud.replaceChildren(...hudNodes);
     }
     #syncButtons(state) {
       const slow = this.#root.querySelector('[data-act="slow"]');
@@ -1062,13 +1264,20 @@
       const sig = `${names.join("\0")}\0${active}`;
       if (sig === this.#providerSig) return;
       this.#providerSig = sig;
-      let html = "";
+      const providerNodes = [];
       for (let i = 0; i < names.length; i++) {
         const name = names[i];
-        const hot = name === active ? "true" : "false";
-        html += `<button class="bl-provider" data-act="assist" data-name="${escapeHtml(name)}" data-hot="${hot}" type="button" title="${escapeHtml(name)}">${escapeHtml(abbrevName(name))}</button>`;
+        const button = document.createElement("button");
+        button.className = "bl-provider";
+        button.setAttribute("data-act", "assist");
+        button.setAttribute("data-name", name);
+        button.setAttribute("data-hot", name === active ? "true" : "false");
+        button.type = "button";
+        button.title = String(name);
+        button.textContent = abbrevName(name);
+        providerNodes.push(button);
       }
-      wrap.innerHTML = html;
+      wrap.replaceChildren(...providerNodes);
     }
     #syncHotkeys(state) {
       const wrap = this.#els.hotkeys;
@@ -1077,13 +1286,19 @@
       const sig = list.map((entry) => `${entry.name}\0${entry.label}\0${entry.enabled ? 1 : 0}`).join("\n");
       if (sig === this.#hotkeySig) return;
       this.#hotkeySig = sig;
-      let html = "";
+      const hotkeyNodes = [];
       for (let i = 0; i < list.length; i++) {
         const entry = list[i];
-        const hot = entry.enabled ? "true" : "false";
-        html += `<button class="bl-btn" data-act="adapter" data-name="${escapeHtml(entry.name)}" data-hot="${hot}" type="button">${escapeHtml(entry.label)}</button>`;
+        const button = document.createElement("button");
+        button.className = "bl-btn";
+        button.setAttribute("data-act", "adapter");
+        button.setAttribute("data-name", entry.name);
+        button.setAttribute("data-hot", entry.enabled ? "true" : "false");
+        button.type = "button";
+        button.textContent = String(entry.label);
+        hotkeyNodes.push(button);
       }
-      wrap.innerHTML = html;
+      wrap.replaceChildren(...hotkeyNodes);
     }
     #syncAdapters(state) {
       const wrap = this.#els.adapters;
@@ -1092,13 +1307,20 @@
       const sig = list.map((entry) => `${entry.name}\0${entry.label}\0${entry.enabled ? 1 : 0}`).join("\n");
       if (sig === this.#adapterSig) return;
       this.#adapterSig = sig;
-      let html = "";
+      const adapterNodes = [];
       for (let i = 0; i < list.length; i++) {
         const entry = list[i];
-        const hot = entry.enabled ? "true" : "false";
-        html += `<button class="bl-adapter" data-act="adapter" data-name="${escapeHtml(entry.name)}" data-hot="${hot}" type="button" title="${escapeHtml(entry.label)}">${escapeHtml(entry.label)}</button>`;
+        const button = document.createElement("button");
+        button.className = "bl-adapter";
+        button.setAttribute("data-act", "adapter");
+        button.setAttribute("data-name", entry.name);
+        button.setAttribute("data-hot", entry.enabled ? "true" : "false");
+        button.type = "button";
+        button.title = String(entry.label);
+        button.textContent = String(entry.label);
+        adapterNodes.push(button);
       }
-      wrap.innerHTML = html;
+      wrap.replaceChildren(...adapterNodes);
     }
     #flashAdapterButton(packet) {
       if (packet.type !== "warn" && packet.type !== "telemetry") return;
@@ -1477,9 +1699,6 @@
     }
     return String(value);
   }
-  function escapeHtml(value) {
-    return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
 
   // src/core/AiAssistant.js
   var SECRET_KEY = /key|token|secret|password|authorization|cookie|apikey/i;
@@ -1818,7 +2037,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml2(title)}</title>
+<title>${escapeHtml(title)}</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -1878,9 +2097,9 @@
 </head>
 <body class="hide-info">
 <main>
-  <h1>${escapeHtml2(title)}</h1>
-  <p class="meta">v${escapeHtml2(report.version)} \xB7 ${escapeHtml2(report.generatedAt)} \xB7 sim ${escapeHtml2(formatSim(report.clock.simTime))} \xB7 frame ${escapeHtml2(report.clock.frame)} \xB7 ${escapeHtml2(report.clock.frozen ? "FREEZE" : `${formatNum(report.clock.timeScale)}x`)}<br>
-  ${escapeHtml2(report.url || "n/a")} \xB7 viewport ${escapeHtml2(viewport)}</p>
+  <h1>${escapeHtml(title)}</h1>
+  <p class="meta">v${escapeHtml(report.version)} \xB7 ${escapeHtml(report.generatedAt)} \xB7 sim ${escapeHtml(formatSim(report.clock.simTime))} \xB7 frame ${escapeHtml(report.clock.frame)} \xB7 ${escapeHtml(report.clock.frozen ? "FREEZE" : `${formatNum(report.clock.timeScale)}x`)}<br>
+  ${escapeHtml(report.url || "n/a")} \xB7 viewport ${escapeHtml(viewport)}</p>
   <div class="counts">
     <button type="button" class="count error" data-filter="error" aria-pressed="false"><b>${summary.error}</b>errors</button>
     <button type="button" class="count warn" data-filter="warn" aria-pressed="false"><b>${summary.warn}</b>warnings</button>
@@ -1949,7 +2168,7 @@ document.querySelectorAll('table').forEach((table) => {
     if (!logs.length) return '<p class="empty">No log lines.</p>';
     const rows = logs.map((log) => {
       const severity = logSeverity(log);
-      return `<tr class="sev-${severity}" data-sev="${severity}"><td class="sev">${escapeHtml2(severity)}</td><td>${escapeHtml2(log.type)}</td><td>${escapeHtml2(log.source)}</td><td>${escapeHtml2(log.message)}</td><td>${escapeHtml2(formatSim(log.simTime))}</td><td>${escapeHtml2(log.frame)}</td></tr>`;
+      return `<tr class="sev-${severity}" data-sev="${severity}"><td class="sev">${escapeHtml(severity)}</td><td>${escapeHtml(log.type)}</td><td>${escapeHtml(log.source)}</td><td>${escapeHtml(log.message)}</td><td>${escapeHtml(formatSim(log.simTime))}</td><td>${escapeHtml(log.frame)}</td></tr>`;
     }).join("");
     return `<table>
 <thead><tr><th>severity</th><th>type</th><th>source</th><th>message</th><th>sim</th><th>frame</th></tr></thead>
@@ -1958,14 +2177,14 @@ document.querySelectorAll('table').forEach((table) => {
   }
   function renderSeriesTable(series) {
     if (!series.length) return '<p class="empty">No fps or metric samples.</p>';
-    const rows = series.map((entry) => `<tr class="sev-ok" data-sev="ok"><td>${escapeHtml2(entry.name)}</td><td>${escapeHtml2(formatNum(entry.min))}</td><td>${escapeHtml2(formatNum(entry.avg))}</td><td>${escapeHtml2(formatNum(entry.max))}</td><td>${escapeHtml2(formatNum(entry.last))}</td><td>${entry.samples.length}</td></tr>`).join("");
+    const rows = series.map((entry) => `<tr class="sev-ok" data-sev="ok"><td>${escapeHtml(entry.name)}</td><td>${escapeHtml(formatNum(entry.min))}</td><td>${escapeHtml(formatNum(entry.avg))}</td><td>${escapeHtml(formatNum(entry.max))}</td><td>${escapeHtml(formatNum(entry.last))}</td><td>${entry.samples.length}</td></tr>`).join("");
     return `<table>
 <thead><tr><th>name</th><th>min</th><th>avg</th><th>max</th><th>last</th><th>samples</th></tr></thead>
 <tbody>${rows}</tbody>
 </table>`;
   }
   function renderSection(section) {
-    const title = escapeHtml2(section.name);
+    const title = escapeHtml(section.name);
     const items = section.items;
     if (!items.length) {
       return `<h2>${title}</h2><p class="empty">No rows.</p>`;
@@ -1979,8 +2198,8 @@ document.querySelectorAll('table').forEach((table) => {
   }
   function renderItemRow(item) {
     const severity = item.severity;
-    const selector = item.selectors ? renderSelectorList(item.selectors) : escapeHtml2(item.selector);
-    return `<tr class="sev-${severity}" data-sev="${severity}"><td class="sev">${escapeHtml2(severity)}</td><td>${selector}</td><td>${escapeHtml2(item.rule)}</td><td>${escapeHtml2(item.value)}</td><td>${escapeHtml2(item.source)}</td></tr>`;
+    const selector = item.selectors ? renderSelectorList(item.selectors) : escapeHtml(item.selector);
+    return `<tr class="sev-${severity}" data-sev="${severity}"><td class="sev">${escapeHtml(severity)}</td><td>${selector}</td><td>${escapeHtml(item.rule)}</td><td>${escapeHtml(item.value)}</td><td>${escapeHtml(item.source)}</td></tr>`;
   }
   function groupImportantRows(items) {
     const out = [];
@@ -2020,8 +2239,8 @@ document.querySelectorAll('table').forEach((table) => {
       unique.push(selector);
     }
     const label = `${unique.length} elementi`;
-    const list = unique.map((selector) => `<li>${escapeHtml2(selector)}</li>`).join("");
-    return `<details><summary>${escapeHtml2(label)}</summary><ul>${list}</ul></details>`;
+    const list = unique.map((selector) => `<li>${escapeHtml(selector)}</li>`).join("");
+    return `<details><summary>${escapeHtml(label)}</summary><ul>${list}</ul></details>`;
   }
   function worseSeverity(current, next) {
     const rank = { error: 0, warn: 1, info: 2, ok: 3 };
@@ -2115,7 +2334,7 @@ document.querySelectorAll('table').forEach((table) => {
     const pad = (n) => String(n).padStart(2, "0");
     return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}`;
   }
-  function escapeHtml2(value) {
+  function escapeHtml(value) {
     return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function classText(node) {
@@ -2161,7 +2380,7 @@ document.querySelectorAll('table').forEach((table) => {
   }
 
   // src/core/BeeLadybugCore.js
-  var BEE_LADYBUG_VERSION = "0.6.14";
+  var BEE_LADYBUG_VERSION = "0.6.19";
   var CORE_DEFAULTS = Object.freeze({
     toggleKey: "F2",
     slowKey: "F3",
@@ -2193,15 +2412,16 @@ document.querySelectorAll('table').forEach((table) => {
      * @param {Partial<typeof CORE_DEFAULTS> & { overlay?: object }} [options]
      */
     constructor(options = {}) {
-      const cfg = { ...CORE_DEFAULTS, ...options };
+      const given = definedOnly(options);
+      const cfg = { ...CORE_DEFAULTS, ...given };
       this.version = BEE_LADYBUG_VERSION;
-      this.toggleKey = cfg.toggleKey;
-      this.slowKey = cfg.slowKey;
-      this.freezeKey = cfg.freezeKey;
-      this.exportKey = cfg.exportKey;
-      this.slowScale = cfg.slowScale;
-      this.maxLogs = cfg.maxLogs;
-      this.historySize = cfg.historySize;
+      this.toggleKey = keyOption(cfg.toggleKey, CORE_DEFAULTS.toggleKey);
+      this.slowKey = keyOption(cfg.slowKey, CORE_DEFAULTS.slowKey);
+      this.freezeKey = keyOption(cfg.freezeKey, CORE_DEFAULTS.freezeKey);
+      this.exportKey = keyOption(cfg.exportKey, CORE_DEFAULTS.exportKey);
+      this.slowScale = positiveNumber(cfg.slowScale, CORE_DEFAULTS.slowScale);
+      this.maxLogs = positiveInt(cfg.maxLogs, CORE_DEFAULTS.maxLogs);
+      this.historySize = positiveInt(cfg.historySize, CORE_DEFAULTS.historySize);
       this.visible = true;
       this.frozen = false;
       this.timeScale = 1;
@@ -2216,6 +2436,7 @@ document.querySelectorAll('table').forEach((table) => {
       this.#seq = 0;
       this.#lastRaf = 0;
       this.#rafId = 0;
+      this.#timerKind = null;
       this.#bound = false;
       this.#onKeyDown = (event) => this.#handleKey(event);
       this.#onTick = (now) => this.#tick(now);
@@ -2228,7 +2449,7 @@ document.querySelectorAll('table').forEach((table) => {
       this.#issues = [];
       this.ui = null;
       if (cfg.ui !== false && typeof document !== "undefined") {
-        this.ui = new UIOverlay(this, options.overlay);
+        this.ui = new UIOverlay(this, given.overlay);
       }
       if (cfg.autoAttach) this.attach();
       if (cfg.mount !== false && this.ui) this.ui.mount(cfg.mount);
@@ -2247,6 +2468,8 @@ document.querySelectorAll('table').forEach((table) => {
     #seq;
     #lastRaf;
     #rafId;
+    /** @type {'raf' | 'timeout' | null} */
+    #timerKind;
     #bound;
     #onKeyDown;
     #onTick;
@@ -2273,8 +2496,9 @@ document.querySelectorAll('table').forEach((table) => {
     sendData(type, payload) {
       if (typeof type !== "string" || !type) return null;
       if (type === "clear") {
-        this.#clear(payload && typeof payload === "object" ? payload : {});
-        return this.#emit(this.#makePacket("sys", { op: "clear", ...asObject(payload) }));
+        const body = typeof payload === "string" && payload.trim() ? { channel: payload } : payload && typeof payload === "object" ? payload : {};
+        this.#clear(body);
+        return this.#emit(this.#makePacket("sys", { ...asObject(body), op: "clear" }));
       }
       const packet = this.#makePacket(type, payload);
       this.#latest.set(type, packet);
@@ -2406,6 +2630,7 @@ document.querySelectorAll('table').forEach((table) => {
      * @param {{ enable: () => void, disable: () => void, label?: string, hotkey?: string, enabled?: boolean, snapshot?: () => { name?: string, items?: object[] } | null }} hooks
      */
     registerAdapter(name, hooks = {}) {
+      if (!hooks || typeof hooks !== "object") hooks = {};
       const key = String(name || "").trim();
       if (!key || typeof hooks.enable !== "function" || typeof hooks.disable !== "function") {
         this.sendData("warn", {
@@ -2520,6 +2745,10 @@ document.querySelectorAll('table').forEach((table) => {
         entry.enabled = next;
       } catch (err) {
         console.warn("[BeeLadybug] adapter toggle error", err);
+        this.sendData("error", {
+          source: "core",
+          message: `adapter ${entry.name}: ${next ? "enable" : "disable"} failed (${err instanceof Error ? err.message : String(err)})`
+        });
       }
       this.sendData("sys", {
         op: "adapter",
@@ -2558,18 +2787,35 @@ document.querySelectorAll('table').forEach((table) => {
       if (this.#started) return this;
       this.#started = true;
       this.#lastRaf = 0;
-      if (typeof requestAnimationFrame === "function") {
-        this.#rafId = requestAnimationFrame(this.#onTick);
-      }
+      this.#schedule();
       return this;
     }
     stop() {
       this.#started = false;
-      if (this.#rafId && typeof cancelAnimationFrame === "function") {
-        cancelAnimationFrame(this.#rafId);
+      if (this.#rafId) {
+        if (this.#timerKind === "raf") {
+          if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(this.#rafId);
+        } else {
+          clearTimeout(this.#rafId);
+        }
       }
       this.#rafId = 0;
+      this.#timerKind = null;
       return this;
+    }
+    /** requestAnimationFrame in browsers; an unref'd ~16ms timer where it is missing (Node). */
+    #schedule() {
+      if (typeof requestAnimationFrame === "function") {
+        this.#timerKind = "raf";
+        this.#rafId = requestAnimationFrame(this.#onTick);
+        return;
+      }
+      this.#timerKind = "timeout";
+      const timer = setTimeout(() => {
+        this.#onTick(globalThis.performance?.now?.() ?? Date.now());
+      }, 16);
+      timer?.unref?.();
+      this.#rafId = timer;
     }
     attach() {
       if (this.#bound || typeof window === "undefined") return this;
@@ -2586,6 +2832,15 @@ document.querySelectorAll('table').forEach((table) => {
     destroy() {
       this.stop();
       this.detach();
+      for (const entry of [...this.#adapters.values()]) {
+        if (!entry.enabled) continue;
+        try {
+          entry.disable();
+        } catch (err) {
+          console.warn("[BeeLadybug] adapter disable error on destroy", err);
+        }
+        entry.enabled = false;
+      }
       this.#listeners.clear();
       this.#logs.length = 0;
       this.#history.clear();
@@ -2746,7 +3001,11 @@ document.querySelectorAll('table').forEach((table) => {
           console.warn("[BeeLadybug] subscriber error", err);
         }
       }
-      this.ui?.onPacket(packet);
+      try {
+        this.ui?.onPacket(packet);
+      } catch (err) {
+        console.warn("[BeeLadybug] overlay error", err);
+      }
       return packet;
     }
     #ingest(packet) {
@@ -2816,7 +3075,7 @@ document.querySelectorAll('table').forEach((table) => {
     }
     #tick(now) {
       if (!this.#started) return;
-      this.#rafId = requestAnimationFrame(this.#onTick);
+      this.#schedule();
       const dt = this.#lastRaf ? now - this.#lastRaf : 16.67;
       this.#lastRaf = now;
       const clamped = Math.min(Math.max(dt, 0), 100);
@@ -2856,7 +3115,7 @@ document.querySelectorAll('table').forEach((table) => {
         this.toggleFreeze();
         return;
       }
-      if (isTypingTarget(event.target)) return;
+      if (isTypingTarget(event.composedPath?.()[0] ?? event.target)) return;
       for (const entry of this.#adapters.values()) {
         if (!entry.hotkey || code !== entry.hotkey) continue;
         event.preventDefault();
@@ -2874,11 +3133,32 @@ document.querySelectorAll('table').forEach((table) => {
   function asObject(payload) {
     if (payload == null) return {};
     if (typeof payload !== "object") return { value: payload, message: String(payload) };
+    const proto = Object.getPrototypeOf(payload);
+    if (proto === Object.prototype || proto === null) return { ...payload };
     return payload;
   }
   function numeric(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    if (typeof value !== "string" || !value.trim()) return null;
     const n = Number(value);
     return Number.isFinite(n) ? n : null;
+  }
+  function definedOnly(options) {
+    const out = {};
+    if (!options || typeof options !== "object") return out;
+    for (const [key, value] of Object.entries(options)) {
+      if (value !== void 0) out[key] = value;
+    }
+    return out;
+  }
+  function positiveInt(value, fallback) {
+    return Number.isInteger(value) && value >= 1 ? value : fallback;
+  }
+  function positiveNumber(value, fallback) {
+    return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
+  }
+  function keyOption(value, fallback) {
+    return typeof value === "string" && value.trim() ? value : fallback;
   }
   function inferLevel(type, payload) {
     if (payload.level) return String(payload.level);
@@ -2894,9 +3174,9 @@ document.querySelectorAll('table').forEach((table) => {
     return Number.isInteger(n) ? String(n) : n.toFixed(1);
   }
   function formatSimTime2(ms) {
-    const total = Math.max(0, ms) / 1e3;
-    const m = Math.floor(total / 60);
-    const s = total - m * 60;
+    const tenths = Math.round(Math.max(0, ms) / 100);
+    const m = Math.floor(tenths / 600);
+    const s = tenths % 600 / 10;
     return `${String(m).padStart(2, "0")}:${s.toFixed(1).padStart(4, "0")}`;
   }
   function summarize(name, values) {
