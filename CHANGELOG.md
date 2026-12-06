@@ -23,5 +23,5 @@ WordPress.org does not read this file. The directory listing uses the Changelog 
 - Open or closed state is remembered in `localStorage` across front-end pages.
 - Documentation link beside Deactivate on the Plugins screen.
 
-[1.0.1]: https://beeenginejs.com
-[1.0.0]: https://beeenginejs.com
+[1.0.1]: https://github.com/antonioprosperi2-svg/beeladybug-wordpress/releases/tag/v1.0.1
+[1.0.0]: https://github.com/antonioprosperi2-svg/beeladybug-wordpress/releases/tag/v1.0.0
