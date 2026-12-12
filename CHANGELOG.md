@@ -6,11 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 WordPress.org does not read this file. The directory listing uses the Changelog section in `readme.txt`. Update both when you release a version.
 
+## [1.0.3] - 2026-12-12
+
+### Added
+
+- ANT watcher: reports elements whose DOM mutation rate stays high in a one second window.
+- SPIDER watcher: reports long tasks and slow resources through the browser `PerformanceObserver`.
+- PDF button beside the HTML export. The report opens in the browser print dialog so it can be saved as a PDF, with no external requests.
+- Panel buttons for ANT and SPIDER. Both watchers are off by default and the browser remembers each choice.
+
+### Changed
+
+- The plugin uses its own version numbers and no longer follows the BeeLadybug library releases. Changelog entries describe the user-facing change.
+- The MIT credit is kept for the code taken from BeeLadybug-universal.
+
 ## [1.0.1] - 2026-12-06
 
 ### Changed
 
-- Bundled BeeLadybug library updated from 0.6.14 to 0.6.19: sim-time rounding (the overlay no longer shows 00:60.0), overlay panel no longer uses innerHTML, safer destroy/options/payload handling, keyboard fixes inside shadow DOM.
+- Inspector update: sim-time rounding fix (the overlay no longer shows 00:60.0), the overlay panel no longer uses innerHTML, safer destroy/options/payload handling, keyboard fixes inside shadow DOM.
 
 ## [1.0.0] - 2026-11-27
 
@@ -23,5 +37,6 @@ WordPress.org does not read this file. The directory listing uses the Changelog 
 - Open or closed state is remembered in `localStorage` across front-end pages.
 - Documentation link beside Deactivate on the Plugins screen.
 
+[1.0.3]: https://github.com/antonioprosperi2-svg/beeladybug-wordpress/releases/tag/v1.0.3
 [1.0.1]: https://github.com/antonioprosperi2-svg/beeladybug-wordpress/releases/tag/v1.0.1
 [1.0.0]: https://github.com/antonioprosperi2-svg/beeladybug-wordpress/releases/tag/v1.0.0

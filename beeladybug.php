@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: BeeLadybug
- * Description: Inspect DOM layout and CSS issues on your pages: overflow, blocked clicks, !important conflicts. Export a full HTML report.
- * Version: 1.0.1
+ * Description: Inspect DOM layout and CSS issues on your pages: overflow, blocked clicks, !important conflicts, high mutation rates, long tasks and slow resources. Export a full HTML report or a PDF.
+ * Version: 1.0.3
  * Author: Antonio Prosperi
  * Author URI: https://beeenginejs.com
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BEELADYBUG_VERSION', '1.0.1' );
+define( 'BEELADYBUG_VERSION', '1.0.3' );
 
 /**
  * Whether the current user may use the inspector on this public page.
@@ -91,10 +91,12 @@ add_action( 'wp_enqueue_scripts', 'beeladybug_enqueue_styles' );
  */
 function beeladybug_toggle_script() {
 	$config = array(
-		'storageKey'  => 'beeladybug.open',
-		'stateKey'    => '__BEE_LADYBUG_EXTENSION__',
-		'openLabel'   => __( 'Hide BeeLadybug on this page', 'beeladybug' ),
-		'closedLabel' => __( 'Inspect this page with BeeLadybug', 'beeladybug' ),
+		'storageKey'    => 'beeladybug.open',
+		'adapterPrefix' => 'beeladybug.',
+		'adapters'      => array( 'ant', 'spider' ),
+		'stateKey'      => '__BEE_LADYBUG_EXTENSION__',
+		'openLabel'     => __( 'Hide BeeLadybug on this page', 'beeladybug' ),
+		'closedLabel'   => __( 'Inspect this page with BeeLadybug', 'beeladybug' ),
 	);
 
 	$script = <<<'JS'
@@ -111,6 +113,67 @@ function beeladybug_toggle_script() {
     try {
       window.localStorage.setItem(config.storageKey, open ? "1" : "0");
     } catch (err) {}
+  }
+
+  var adapterNames = Array.isArray(config.adapters) ? config.adapters : [];
+
+  function readAdapter(name) {
+    try {
+      return window.localStorage.getItem(config.adapterPrefix + name) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function writeAdapter(name, enabled) {
+    try {
+      window.localStorage.setItem(config.adapterPrefix + name, enabled ? "1" : "0");
+    } catch (err) {}
+  }
+
+  function adapterOn(core, name) {
+    if (!core || typeof core.getAdapters !== "function") return false;
+    var list = core.getAdapters();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].name === name) return list[i].enabled === true;
+    }
+    return false;
+  }
+
+  function bindAdapters(core) {
+    if (!core || core.__beeladybugAdaptersBound) return;
+    core.__beeladybugAdaptersBound = true;
+    if (typeof core.setAdapterEnabled === "function") {
+      var setEnabled = core.setAdapterEnabled;
+      core.setAdapterEnabled = function (name, enabled) {
+        var result = setEnabled.call(this, name, enabled);
+        if (adapterNames.indexOf(name) !== -1) writeAdapter(name, adapterOn(this, name));
+        return result;
+      };
+    }
+    if (typeof core.toggleAdapter === "function") {
+      var toggleAdapter = core.toggleAdapter;
+      core.toggleAdapter = function (name) {
+        var result = toggleAdapter.call(this, name);
+        if (adapterNames.indexOf(name) !== -1) writeAdapter(name, adapterOn(this, name));
+        return result;
+      };
+    }
+  }
+
+  function applyAdapters(core) {
+    bindAdapters(core);
+    if (!core || typeof core.setAdapterEnabled !== "function" || typeof core.getAdapters !== "function") return;
+    var present = {};
+    var list = core.getAdapters();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i]) present[list[i].name] = true;
+    }
+    for (var j = 0; j < adapterNames.length; j++) {
+      var name = adapterNames[j];
+      if (!present[name]) continue;
+      core.setAdapterEnabled(name, readAdapter(name));
+    }
   }
 
   function getCore() {
@@ -158,6 +221,7 @@ function beeladybug_toggle_script() {
     var core = getCore();
     if (!core) return false;
     bind(core);
+    applyAdapters(core);
     if (readOpen()) core.show();
     else core.hide();
     return true;
