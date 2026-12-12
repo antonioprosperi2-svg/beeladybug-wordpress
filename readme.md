@@ -10,7 +10,7 @@
 
 🎮 Also on itch.io: download BeeLadybug and see my other projects on [my itch.io page](https://antonioprosperi.itch.io/).
 
-Inspect DOM layout and CSS issues on your own WordPress site, right from the admin bar. Overflow, blocked clicks, `!important` conflicts, stacking contexts, high DOM mutation rates, long tasks and slow resources. Export a full HTML report or print a PDF.
+Inspect DOM layout and CSS issues: overflow, blocked clicks, !important conflicts, DOM mutations, long tasks and slow resources. HTML or PDF report.
 
 Same inspector as the BeeLadybug browser extension, packaged as a WordPress plugin. No extension needed.
 
