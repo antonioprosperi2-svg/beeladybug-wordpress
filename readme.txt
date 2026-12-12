@@ -8,8 +8,7 @@ Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Inspect DOM layout and CSS issues on your pages: overflow, blocked clicks, !important conflicts, high mutation rates, long tasks and slow resources. Export a full HTML report or a PDF.
-
+Inspect DOM layout and CSS issues: overflow, blocked clicks, !important conflicts, DOM mutations, long tasks and slow resources. HTML or PDF report.
 == Description ==
 
 BeeLadybug inspects DOM layout and CSS on the front end of your site. It reports overflow, elements that block clicks, conflicting `!important` rules, elements with a high DOM mutation rate (ANT), and long tasks or slow resources (SPIDER). It can export a full HTML report or print a PDF, both generated in your browser.
@@ -67,6 +66,13 @@ The file assets/content.js is a built bundle. The full, human-readable source co
 The bundled BeeLadybug library is released under the MIT license, which is compatible with the GPLv2 or later license of this plugin. The ANT, SPIDER and PDF code taken from [BeeLadybug-universal](https://github.com/antonioprosperi2-svg/BeeLadybug-universal) keeps its MIT credit.
 
 BeeLadybug makes no external requests and collects no data. The HTML report and the PDF are generated in your browser, not on your server.
+
+== Screenshots ==
+
+1. The inspector panel on a page: live FPS graph, status values, and the !important rules found on the element under the pointer.
+2. The wide panel with an Issues list that flags a possible blocked click, while the hovered element is outlined on the page.
+3. The collapsed pill that shows the live frame rate while the page stays highlighted.
+4. The exported HTML report, with error, warning and info counts and the event log.
 
 == Changelog ==
 
