@@ -898,6 +898,12 @@
       exportBtn.setAttribute("data-act", "export");
       exportBtn.type = "button";
       exportBtn.textContent = "F8 EXPORT";
+      const pdfBtn = document.createElement("button");
+      pdfBtn.className = "bl-btn";
+      pdfBtn.setAttribute("data-act", "pdf");
+      pdfBtn.type = "button";
+      pdfBtn.textContent = "PDF";
+      pdfBtn.title = "Download PDF";
       const hotkeys = document.createElement("span");
       hotkeys.className = "bl-hotkeys";
       hotkeys.setAttribute("data-el", "hotkeys");
@@ -915,7 +921,7 @@
       const hint = document.createElement("span");
       hint.className = "bl-hint";
       hint.textContent = "F2 overlay \xB7 F8 export";
-      foot.append(slowBtn, freezeBtn, liveBtn, exportBtn, hotkeys, askBtn, providers, adapters, hint);
+      foot.append(slowBtn, freezeBtn, liveBtn, exportBtn, pdfBtn, hotkeys, askBtn, providers, adapters, hint);
       panel.append(scan, head, scroll, foot);
       overlay.append(pill, panel);
       this.#root.replaceChildren(style, overlay);
@@ -955,6 +961,7 @@
         else if (act === "freeze") this.core.toggleFreeze();
         else if (act === "live") this.core.restoreRealtime();
         else if (act === "export") this.core.exportReport("html");
+        else if (act === "pdf") this.core.exportReport("pdf");
         else if (act === "ask") this.core.ask();
         else if (act === "assist") this.core.setActiveAssistant(btn.getAttribute("data-name"));
         else if (act === "adapter") this.core.toggleAdapter(btn.getAttribute("data-name"));
@@ -1776,6 +1783,10 @@
       return text;
     }
     const html = renderHtml(report);
+    if (format === "pdf") {
+      printIfMounted(core, report, html);
+      return html;
+    }
     saveIfMounted(core, report, "html", "text/html", html);
     return html;
   }
@@ -1958,7 +1969,7 @@
     return summary;
   }
   function normalizeFormat(format) {
-    if (format === "json" || format === "csv" || format === "html") return format;
+    if (format === "json" || format === "csv" || format === "html" || format === "pdf") return format;
     return "html";
   }
   function normalizeSeverity(value) {
@@ -2106,7 +2117,7 @@
     <button type="button" class="count info" data-filter="info" aria-pressed="false"><b>${summary.info}</b>info</button>
     <button type="button" class="count ok" data-filter="ok" aria-pressed="false"><b>${summary.ok}</b>ok</button>
   </div>
-  <p><button type="button" class="info-toggle" id="show-info" aria-pressed="false">mostra info (${summary.info})</button></p>
+  <p><button type="button" class="info-toggle" id="show-info" aria-pressed="false">show info (${summary.info})</button></p>
   <h2>CORE \xB7 LOG</h2>
   ${renderLogTable(report.logs)}
   <h2>CORE \xB7 SERIES</h2>
@@ -2238,7 +2249,7 @@ document.querySelectorAll('table').forEach((table) => {
       seen.add(selector);
       unique.push(selector);
     }
-    const label = `${unique.length} elementi`;
+    const label = `${unique.length} elements`;
     const list = unique.map((selector) => `<li>${escapeHtml(selector)}</li>`).join("");
     return `<details><summary>${escapeHtml(label)}</summary><ul>${list}</ul></details>`;
   }
@@ -2265,6 +2276,45 @@ document.querySelectorAll('table').forEach((table) => {
     const logs = Array.isArray(report.logs) ? report.logs : [];
     for (let i = 0; i < logs.length; i++) summary[logSeverity(logs[i])] += 1;
     return summary;
+  }
+  function printIfMounted(core, report, html) {
+    if (!core.ui) return;
+    if (typeof document === "undefined" || !document.body) return;
+    if (typeof window === "undefined" || typeof window.open !== "function") return;
+    let popup = null;
+    try {
+      popup = window.open("", "_blank", "width=1024,height=768");
+    } catch {
+      popup = null;
+    }
+    if (!popup) {
+      saveIfMounted(core, report, "html", "text/html", html);
+      return;
+    }
+    try {
+      popup.document.open();
+      popup.document.write(html);
+      popup.document.close();
+      try {
+        popup.opener = null;
+      } catch {
+      }
+      const trigger = () => {
+        try {
+          popup.focus();
+          popup.print();
+        } catch {
+        }
+      };
+      if (popup.document.readyState === "complete") setTimeout(trigger, 60);
+      else popup.addEventListener("load", () => setTimeout(trigger, 60), { once: true });
+    } catch {
+      try {
+        popup.close();
+      } catch {
+      }
+      saveIfMounted(core, report, "html", "text/html", html);
+    }
   }
   function saveIfMounted(core, report, ext, mime, text) {
     if (!core.ui) return;
@@ -2380,7 +2430,7 @@ document.querySelectorAll('table').forEach((table) => {
   }
 
   // src/core/BeeLadybugCore.js
-  var BEE_LADYBUG_VERSION = "0.6.19";
+  var BEE_LADYBUG_VERSION = "0.6.20";
   var CORE_DEFAULTS = Object.freeze({
     toggleKey: "F2",
     slowKey: "F3",
@@ -2902,9 +2952,9 @@ document.querySelectorAll('table').forEach((table) => {
       return this;
     }
     /**
-     * Build a telemetry report. HTML and CSV return a string; JSON returns
-     * the plain object. A mounted overlay downloads the file.
-     * @param {'html' | 'json' | 'csv'} [format]
+     * Build a telemetry report. HTML, CSV and PDF return a string; JSON returns
+     * the plain object. A mounted overlay downloads the file or opens print for PDF.
+     * @param {'html' | 'json' | 'csv' | 'pdf'} [format]
      * @returns {object | string}
      */
     exportReport(format = "html") {
@@ -5790,18 +5840,458 @@ document.querySelectorAll('table').forEach((table) => {
   }
 
   // src/adapters/AntAdapter.js
+  var MAX_HOT = 40;
   var ANT_ADAPTER_DEFAULTS = Object.freeze({
     threshold: 30,
     windowMs: 1e3,
     source: "ant"
   });
+  var AntAdapter = class {
+    /**
+     * @param {import('../core/BeeLadybugCore.js').BeeLadybugCore} core
+     * @param {Partial<typeof ANT_ADAPTER_DEFAULTS> & {
+     *   root?: ParentNode | null
+     * }} [options]
+     */
+    constructor(core, options = {}) {
+      const cfg = { ...ANT_ADAPTER_DEFAULTS, ...options };
+      this.core = core;
+      this.root = options.root !== void 0 ? options.root : typeof document !== "undefined" ? document.body : null;
+      this.threshold = positive(cfg.threshold, ANT_ADAPTER_DEFAULTS.threshold);
+      this.windowMs = positive(cfg.windowMs, ANT_ADAPTER_DEFAULTS.windowMs);
+      this.source = cfg.source;
+      this.#attached = false;
+      this.#active = false;
+      this.#observer = null;
+      this.#counts = /* @__PURE__ */ new WeakMap();
+      this.#hot = [];
+      this.#onMutate = (records) => this.#ingest(records);
+    }
+    #attached;
+    /** False while the ANT button is off: setRoot() must not restart the observer then. */
+    #active;
+    #observer;
+    #counts;
+    #hot;
+    #onMutate;
+    attach() {
+      if (this.#attached) return this;
+      this.#attached = true;
+      this.#turnOn();
+      this.core?.registerAdapter("ant", {
+        enable: () => this.#turnOn(),
+        disable: () => this.#disable(),
+        label: "ANT",
+        snapshot: () => this.snapshot()
+      });
+      if (this.#observer) {
+        this.core?.sendData("log", {
+          source: this.source,
+          message: "AntAdapter attached. Watching DOM mutation rate."
+        });
+      }
+      return this;
+    }
+    detach() {
+      if (!this.#attached) return this;
+      this.#attached = false;
+      this.#disable();
+      this.core?.unregisterAdapter("ant");
+      return this;
+    }
+    /**
+     * Watch another root. Counters and hot rows restart; `null` stops watching.
+     * @param {ParentNode | null} root
+     */
+    setRoot(root) {
+      this.root = root;
+      if (!this.#attached) return this;
+      this.#reset();
+      if (!root || !this.#active) return this;
+      this.#warnNotWatching(this.#observe());
+      return this;
+    }
+    /**
+     * Nodes whose current window is still at or above the threshold.
+     * Hidden boxes, the WordPress admin bar, and BeeLadybug chrome are skipped.
+     * @returns {{ name: string, items: Array<{ severity: string, selector: string, rule: string, value: string, source: string }> } | null}
+     */
+    snapshot() {
+      if (!this.#attached) return null;
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const items = [];
+      for (let i = 0; i < this.#hot.length && items.length < MAX_HOT; i++) {
+        const row = this.#hot[i];
+        if (!row || now - row.windowStart >= this.windowMs) continue;
+        if (isBeeChrome3(row.node) || isReportNoise(row.node)) continue;
+        items.push({
+          severity: "warn",
+          selector: row.selector,
+          rule: "mutations",
+          value: `${row.count}/${this.windowMs}ms`,
+          source: this.source
+        });
+      }
+      return { name: "ant", items };
+    }
+    #turnOn() {
+      if (!this.#attached) return;
+      this.#active = true;
+      this.#warnNotWatching(this.#observe());
+    }
+    #disable() {
+      this.#active = false;
+      this.#reset();
+    }
+    #reset() {
+      if (this.#observer) this.#observer.disconnect();
+      this.#observer = null;
+      this.#counts = /* @__PURE__ */ new WeakMap();
+      this.#hot = [];
+    }
+    /** @returns {'' | 'no-root' | 'no-observer' | 'failed'} why nothing is watched, empty when it is */
+    #observe() {
+      if (this.#observer) return "";
+      if (!this.root) return "no-root";
+      if (typeof MutationObserver === "undefined") return "no-observer";
+      this.#counts = /* @__PURE__ */ new WeakMap();
+      const observer = new MutationObserver(this.#onMutate);
+      try {
+        observer.observe(this.root, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          characterData: true
+        });
+      } catch {
+        observer.disconnect();
+        return "failed";
+      }
+      this.#observer = observer;
+      return "";
+    }
+    #warnNotWatching(reason) {
+      if (!reason) return;
+      const messages = {
+        "no-root": "no root: mutation rate is not watched. Pass { root } or call setRoot().",
+        "no-observer": "MutationObserver is missing: mutation rate is not watched.",
+        failed: "observe() failed: mutation rate is not watched."
+      };
+      this.core?.sendData("warn", { source: this.source, message: messages[reason] });
+    }
+    #ingest(records) {
+      if (!this.#attached || !this.core || !records?.length) return;
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      this.#prune(now);
+      const skipped = /* @__PURE__ */ new Map();
+      for (let i = 0; i < records.length; i++) {
+        const el = elementOf(records[i]?.target);
+        if (!el) continue;
+        let skip = skipped.get(el);
+        if (skip === void 0) {
+          skip = isBeeChrome3(el) || isReportNoise(el);
+          skipped.set(el, skip);
+        }
+        if (skip) continue;
+        let slot = this.#counts.get(el);
+        if (!slot || now - slot.windowStart >= this.windowMs) {
+          slot = { count: 0, windowStart: now, warned: false };
+          this.#counts.set(el, slot);
+        }
+        slot.count += 1;
+        this.#track(el, slot);
+        if (slot.count < this.threshold || slot.warned) continue;
+        slot.warned = true;
+        const selector = nodeSelector(el);
+        this.core.sendData("warn", {
+          source: this.source,
+          message: `High Mutation Rate on ${selector}`,
+          node: selector
+        });
+      }
+    }
+    #prune(now) {
+      this.#hot = this.#hot.filter((row) => now - row.windowStart < this.windowMs);
+    }
+    #track(el, slot) {
+      const index = this.#hot.findIndex((row2) => row2.node === el);
+      if (slot.count < this.threshold) {
+        if (index >= 0) this.#hot.splice(index, 1);
+        return;
+      }
+      const row = {
+        node: el,
+        selector: nodeSelector(el),
+        count: slot.count,
+        windowStart: slot.windowStart
+      };
+      if (index >= 0) this.#hot[index] = row;
+      else this.#hot.push(row);
+      while (this.#hot.length > MAX_HOT) this.#hot.splice(this.#lowestRow(), 1);
+    }
+    /** Fewest mutations first; on a tie the older window goes. */
+    #lowestRow() {
+      let worst = 0;
+      for (let i = 1; i < this.#hot.length; i++) {
+        const row = this.#hot[i];
+        const low = this.#hot[worst];
+        if (row.count < low.count || row.count === low.count && row.windowStart < low.windowStart) worst = i;
+      }
+      return worst;
+    }
+  };
+  function positive(value, fallback) {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  }
+  function elementOf(node) {
+    if (!node) return null;
+    if (node.nodeType === 1) return node;
+    return node.parentElement || null;
+  }
+  function nodeSelector(node) {
+    const el = elementOf(node);
+    if (!el || !el.tagName) return "node";
+    if (el.id) return `#${cssEscape3(el.id)}`;
+    const cls = el.classList && el.classList[0];
+    if (cls) return `.${cssEscape3(cls)}`;
+    return el.tagName.toLowerCase();
+  }
+  function cssEscape3(value) {
+    return String(value).replace(/[^\w-]/g, "\\$&");
+  }
+  function isBeeChrome3(node) {
+    let el = node && node.nodeType === 1 ? node : node?.parentElement;
+    while (el) {
+      const tag = el.tagName;
+      if (tag === "BEE-LADYBUG-OVERLAY") return true;
+      if (el.hasAttribute?.("data-bee-ladybug-dom")) return true;
+      if (el.hasAttribute?.("data-bee-ladybug-canvas")) return true;
+      if (el.hasAttribute?.("data-bee-ladybug-css")) return true;
+      el = el.parentElement;
+    }
+    return false;
+  }
 
   // src/adapters/SpiderAdapter.js
+  var MAX_SPIDER = 40;
   var SPIDER_ADAPTER_DEFAULTS = Object.freeze({
     longTaskThreshold: 50,
     resourceThreshold: 500,
     source: "spider"
   });
+  var SpiderAdapter = class {
+    /**
+     * @param {import('../core/BeeLadybugCore.js').BeeLadybugCore} core
+     * @param {Partial<typeof SPIDER_ADAPTER_DEFAULTS>} [options]
+     */
+    constructor(core, options = {}) {
+      const cfg = { ...SPIDER_ADAPTER_DEFAULTS, ...options };
+      this.core = core;
+      this.longTaskThreshold = positive2(cfg.longTaskThreshold, SPIDER_ADAPTER_DEFAULTS.longTaskThreshold);
+      this.resourceThreshold = positive2(cfg.resourceThreshold, SPIDER_ADAPTER_DEFAULTS.resourceThreshold);
+      this.source = cfg.source;
+      this.#attached = false;
+      this.#longObserver = null;
+      this.#resourceObserver = null;
+      this.#longTaskMissingLogged = false;
+      this.#resourceMissingLogged = false;
+      this.#observerMissingLogged = false;
+      this.#longTasks = [];
+      this.#resources = [];
+      this.#onLongTask = (list) => this.#ingestLongTasks(list);
+      this.#onResource = (list) => this.#ingestResources(list);
+    }
+    #attached;
+    #longObserver;
+    #resourceObserver;
+    #longTaskMissingLogged;
+    #resourceMissingLogged;
+    #observerMissingLogged;
+    #longTasks;
+    #resources;
+    #onLongTask;
+    #onResource;
+    attach() {
+      if (this.#attached) return this;
+      this.#attached = true;
+      this.#enable();
+      this.core?.registerAdapter("spider", {
+        enable: () => this.#enable(),
+        disable: () => this.#disable(),
+        label: "SPIDER",
+        snapshot: () => this.snapshot()
+      });
+      this.#logAttached();
+      return this;
+    }
+    detach() {
+      if (!this.#attached) return this;
+      this.#attached = false;
+      this.#disable();
+      this.#longTasks = [];
+      this.#resources = [];
+      this.#longTaskMissingLogged = false;
+      this.#resourceMissingLogged = false;
+      this.#observerMissingLogged = false;
+      this.core?.unregisterAdapter("spider");
+      return this;
+    }
+    /**
+     * Long tasks and slow resources kept since attach. Returns null when detached.
+     * @returns {{ name: string, items: Array<{ severity: string, selector: string, rule: string, value: string, source: string }> } | null}
+     */
+    snapshot() {
+      if (!this.#attached) return null;
+      const items = [];
+      for (let i = 0; i < this.#longTasks.length; i++) {
+        const entry = this.#longTasks[i];
+        items.push({
+          severity: "warn",
+          selector: entry.attribution,
+          rule: "longtask",
+          value: `${entry.duration}ms`,
+          source: this.source
+        });
+      }
+      for (let i = 0; i < this.#resources.length; i++) {
+        const entry = this.#resources[i];
+        items.push({
+          severity: "warn",
+          selector: entry.name,
+          rule: "resource",
+          value: `${entry.duration}ms`,
+          source: this.source
+        });
+      }
+      return { name: "spider", items };
+    }
+    #enable() {
+      if (!this.#attached) return;
+      if (typeof PerformanceObserver !== "function") {
+        this.#logObserverMissing();
+        return;
+      }
+      const types = supportedEntryTypes();
+      if (types.includes("longtask")) this.#watchLongTasks();
+      else this.#logLongTaskUnavailable();
+      if (types.includes("resource")) this.#watchResources();
+      else this.#logResourceUnavailable();
+    }
+    #disable() {
+      if (this.#longObserver) this.#longObserver.disconnect();
+      if (this.#resourceObserver) this.#resourceObserver.disconnect();
+      this.#longObserver = null;
+      this.#resourceObserver = null;
+    }
+    #watchLongTasks() {
+      if (this.#longObserver) return;
+      try {
+        this.#longObserver = new PerformanceObserver(this.#onLongTask);
+        this.#longObserver.observe({ entryTypes: ["longtask"] });
+      } catch {
+        this.#longObserver = null;
+        this.#logLongTaskUnavailable();
+      }
+    }
+    #watchResources() {
+      if (this.#resourceObserver) return;
+      try {
+        this.#resourceObserver = new PerformanceObserver(this.#onResource);
+        this.#resourceObserver.observe({ entryTypes: ["resource"] });
+      } catch {
+        this.#resourceObserver = null;
+        this.#logResourceUnavailable();
+      }
+    }
+    #ingestLongTasks(list) {
+      if (!this.#attached || !this.core || !this.#longObserver) return;
+      const entries = list?.getEntries?.() ?? [];
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        if (!entry || !Number.isFinite(entry.duration) || entry.duration <= this.longTaskThreshold) continue;
+        const duration = Math.round(entry.duration);
+        remember(this.#longTasks, {
+          attribution: entry.attribution?.[0]?.containerType ?? "unknown",
+          duration
+        });
+        this.core.sendData("telemetry", {
+          source: this.source,
+          kind: "longtask",
+          duration,
+          attribution: entry.attribution?.[0]?.containerType ?? "unknown"
+        });
+      }
+    }
+    #ingestResources(list) {
+      if (!this.#attached || !this.core || !this.#resourceObserver) return;
+      const entries = list?.getEntries?.() ?? [];
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        if (!entry || !Number.isFinite(entry.duration) || entry.duration <= this.resourceThreshold) continue;
+        remember(this.#resources, {
+          name: String(entry.name || "resource"),
+          duration: Math.round(entry.duration)
+        });
+        this.core.sendData("warn", {
+          source: this.source,
+          message: `Slow resource: ${entry.name} (${Math.round(entry.duration)}ms)`
+        });
+      }
+    }
+    #logAttached() {
+      const long = Boolean(this.#longObserver);
+      const resource = Boolean(this.#resourceObserver);
+      let message = "";
+      if (long && resource) message = "SpiderAdapter attached. Watching long tasks and slow resources.";
+      else if (long) message = "SpiderAdapter attached. Watching long tasks.";
+      else if (resource) message = "SpiderAdapter attached. Watching slow resources.";
+      if (!message) return;
+      this.core?.sendData("log", { source: this.source, message });
+    }
+    #logObserverMissing() {
+      if (this.#observerMissingLogged) return;
+      this.#observerMissingLogged = true;
+      this.core?.sendData("log", {
+        source: this.source,
+        message: "PerformanceObserver missing: long tasks and slow resources are not observed."
+      });
+    }
+    #logLongTaskUnavailable() {
+      if (this.#longTaskMissingLogged) return;
+      this.#longTaskMissingLogged = true;
+      this.core?.sendData("log", {
+        source: this.source,
+        message: "Long task detection not available in this browser"
+      });
+    }
+    #logResourceUnavailable() {
+      if (this.#resourceMissingLogged) return;
+      this.#resourceMissingLogged = true;
+      this.core?.sendData("log", {
+        source: this.source,
+        message: "Slow resource detection not available in this browser"
+      });
+    }
+  };
+  function remember(list, entry) {
+    list.unshift(entry);
+    if (list.length > MAX_SPIDER) list.pop();
+  }
+  function positive2(value, fallback) {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  }
+  function supportedEntryTypes() {
+    if (typeof PerformanceObserver !== "function") return [];
+    const list = PerformanceObserver.supportedEntryTypes;
+    if (!list) return [];
+    try {
+      return Array.from(list);
+    } catch {
+      return [];
+    }
+  }
 
   // src/adapters/python/PythonBridge.js
   var PYTHON_BRIDGE_DEFAULTS = Object.freeze({
@@ -5815,7 +6305,7 @@ document.querySelectorAll('table').forEach((table) => {
   var STATE_KEY = "__BEE_LADYBUG_EXTENSION__";
   var HOST_TAG2 = "bee-ladybug-overlay";
   var ENTITY_MESSAGE = "bee-ladybug-entities";
-  var MISSING_ENTITIES = "nessuna entit\xE0: il gioco deve esporre window.__BEE_ENTITIES__";
+  var MISSING_ENTITIES = "no entities: the game must expose window.__BEE_ENTITIES__";
   var GAME_KEYS = /* @__PURE__ */ new Set(["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
   function pagePlan(hasCanvas) {
     if (hasCanvas) {
@@ -5987,6 +6477,16 @@ document.querySelectorAll('table').forEach((table) => {
         adapters.push(css);
         core.setAdapterEnabled("css", true);
       }
+      const ant = new AntAdapter(core, {
+        root: document.body || document.documentElement
+      });
+      ant.attach();
+      adapters.push(ant);
+      core.setAdapterEnabled("ant", false);
+      const spider = new SpiderAdapter(core);
+      spider.attach();
+      adapters.push(spider);
+      core.setAdapterEnabled("spider", false);
       globalThis[STATE_KEY] = { core, adapters, unguard, unlisten };
     } catch (error) {
       console.error("[BeeLadybug extension]", error);

@@ -3,20 +3,24 @@ Contributors: antonioprosperi
 Tags: debug, css, layout, inspector, developer
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Inspect DOM layout and CSS issues on your pages: overflow, blocked clicks, !important conflicts. Export a full HTML report.
+Inspect DOM layout and CSS issues on your pages: overflow, blocked clicks, !important conflicts, high mutation rates, long tasks and slow resources. Export a full HTML report or a PDF.
 
 == Description ==
 
-BeeLadybug inspects DOM layout and CSS on the front end of your site. It reports overflow, elements that block clicks, and conflicting `!important` rules, and it can export a full HTML report.
+BeeLadybug inspects DOM layout and CSS on the front end of your site. It reports overflow, elements that block clicks, conflicting `!important` rules, elements with a high DOM mutation rate (ANT), and long tasks or slow resources (SPIDER). It can export a full HTML report or print a PDF, both generated in your browser.
 
 On the public site, administrators (`manage_options`) always receive the inspector scripts, but the panel stays closed until they open it. Click BeeLadybug in the admin bar to open or close it. The click does not reload the page, does not change the URL, and leaves the scroll position where it is.
 
-The choice is stored in the browser. Leave the inspector open and go to another page on the site: it opens there too.
+ANT and SPIDER are off by default. Turn them on with their buttons in the inspector panel. The browser remembers each choice for the next page, so a watcher only runs when you asked for it.
+
+The open or closed state is stored in the browser too. Leave the inspector open and go to another page on the site: it opens there too.
+
+Use F8 EXPORT for the HTML report and the PDF button beside it to print or save the same report as a PDF. Neither export makes an external request.
 
 Scripts are printed in this order:
 
@@ -60,17 +64,24 @@ The file assets/content.js is a built bundle. The full, human-readable source co
 * Plugin: https://github.com/antonioprosperi2-svg/beeladybug-wordpress
 * Inspector source: https://github.com/antonioprosperi2-svg/BeeLadybug-universal
 
-The bundled BeeLadybug library is released under the MIT license, which is compatible with the GPLv2 or later license of this plugin.
+The bundled BeeLadybug library is released under the MIT license, which is compatible with the GPLv2 or later license of this plugin. The ANT, SPIDER and PDF code taken from [BeeLadybug-universal](https://github.com/antonioprosperi2-svg/BeeLadybug-universal) keeps its MIT credit.
 
-BeeLadybug makes no external requests and collects no data. The HTML report is generated in your browser and downloaded to your computer.
+BeeLadybug makes no external requests and collects no data. The HTML report and the PDF are generated in your browser, not on your server.
 
 == Changelog ==
+
+= 1.0.3 =
+* New ANT watcher: flags elements whose DOM mutation rate stays high in a one second window.
+* New SPIDER watcher: reports long tasks and slow resources through the browser PerformanceObserver.
+* ANT and SPIDER are off by default. Use their buttons in the inspector panel; the browser remembers each choice.
+* New PDF button next to the HTML export. The browser prints or saves the report as a PDF, with no external requests.
+* The plugin now has its own version numbers, independent from the BeeLadybug library. The changelog describes what changed for the user.
 
 = 1.0.2 =
 * Admin bar toggle now works with the Space key (role=button). Active state has an underline and adapts its color to light toolbars.
 
 = 1.0.1 =
-* Bundled BeeLadybug library updated from 0.6.14 to 0.6.19: sim-time rounding (the overlay no longer shows 00:60.0), overlay panel no longer uses innerHTML, safer destroy/options/payload handling, keyboard fixes inside shadow DOM.
+* Inspector update: sim-time rounding fix (the overlay no longer shows 00:60.0), the overlay panel no longer uses innerHTML, safer destroy/options/payload handling, keyboard fixes inside shadow DOM.
 
 = 1.0.0 =
 * Initial release.
