@@ -77,6 +77,9 @@ BeeLadybug makes no external requests and collects no data. The HTML report and 
 * New PDF button next to the HTML export. The browser prints or saves the report as a PDF, with no external requests.
 * The plugin now has its own version numbers, independent from the BeeLadybug library. The changelog describes what changed for the user.
 
+= 1.0.2 =
+* Admin bar toggle now works with the Space key (role=button). Active state has an underline and adapts its color to light toolbars.
+
 = 1.0.1 =
 * Inspector update: sim-time rounding fix (the overlay no longer shows 00:60.0), the overlay panel no longer uses innerHTML, safer destroy/options/payload handling, keyboard fixes inside shadow DOM.
 

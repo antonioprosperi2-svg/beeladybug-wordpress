@@ -1,0 +1,12 @@
+/.git
+/.github
+/assets/icons
+.gitattributes
+.distignore
+CHANGELOG.md
+CODE_OF_CONDUCT.md
+CONTRIBUTING.md
+LICENSE
+SECURITY.md
+promo-1400x560-dark.png
+readme.md
