@@ -3,7 +3,7 @@ Contributors: antonioprosperi
 Tags: debug, css, layout, inspector, developer
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -65,6 +65,9 @@ The bundled BeeLadybug library is released under the MIT license, which is compa
 BeeLadybug makes no external requests and collects no data. The HTML report is generated in your browser and downloaded to your computer.
 
 == Changelog ==
+
+= 1.0.2 =
+* Admin bar toggle now works with the Space key (role=button). Active state has an underline and adapts its color to light toolbars.
 
 = 1.0.1 =
 * Bundled BeeLadybug library updated from 0.6.14 to 0.6.19: sim-time rounding (the overlay no longer shows 00:60.0), overlay panel no longer uses innerHTML, safer destroy/options/payload handling, keyboard fixes inside shadow DOM.

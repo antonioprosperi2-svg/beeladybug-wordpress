@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BeeLadybug
  * Description: Inspect DOM layout and CSS issues on your pages: overflow, blocked clicks, !important conflicts. Export a full HTML report.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: Antonio Prosperi
  * Author URI: https://beeenginejs.com
  * License: GPLv2 or later
@@ -18,7 +18,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BEELADYBUG_VERSION', '1.0.1' );
+define( 'BEELADYBUG_VERSION', '1.0.2' );
+
+/**
+ * Colors of the active admin bar item.
+ *
+ * `gold` is for dark toolbars and `dark_gold` is for light ones. Both the
+ * stylesheet and the toggle script read these, so they cannot drift apart.
+ * Contrast on #1d2327: gold 11.18:1. Contrast on #e5e5e5: dark_gold 5.17:1.
+ *
+ * @return string[]
+ */
+function beeladybug_colors() {
+	return array(
+		'gold'      => '#ffd36a',
+		'dark_gold' => '#7a5800',
+	);
+}
 
 /**
  * Whether the current user may use the inspector on this public page.
@@ -61,11 +77,19 @@ add_action( 'admin_bar_menu', 'beeladybug_admin_bar_menu', 100 );
  *
  * The inspector bundle shows itself as soon as it loads. These rules keep
  * that first paint closed until the toggle script adds `beeladybug-open`.
+ *
+ * The active item has an underline that follows the text color, so it does not
+ * rely on color alone. Its selectors start with `#wpadminbar #wp-admin-bar-...`
+ * (two IDs) so they win over the core admin bar hover, focus, and
+ * `li:last-child` rules, which would otherwise reset the color and the shadow.
  */
 function beeladybug_enqueue_styles() {
 	if ( ! beeladybug_can_inspect() ) {
 		return;
 	}
+
+	$colors = beeladybug_colors();
+	$item   = '#wpadminbar #wp-admin-bar-beeladybug.beeladybug-is-active';
 
 	wp_register_style( 'beeladybug', false, array(), BEELADYBUG_VERSION );
 	wp_enqueue_style( 'beeladybug' );
@@ -76,7 +100,9 @@ function beeladybug_enqueue_styles() {
 		. 'html:not(.beeladybug-open) [data-bee-ladybug-dom],'
 		. 'html:not(.beeladybug-open) [data-bee-ladybug-canvas],'
 		. 'html:not(.beeladybug-open) [data-bee-ladybug-css]{display:none !important}'
-		. '#wp-admin-bar-beeladybug.beeladybug-is-active > .ab-item{color:#ffd36a}'
+		. $item . ' > .ab-item{color:' . $colors['gold'] . ';box-shadow:inset 0 -3px 0 currentColor}'
+		. $item . '.beeladybug-light-bar > .ab-item{color:' . $colors['dark_gold'] . '}'
+		. '@media (forced-colors:active){' . $item . ' > .ab-item{text-decoration:underline}}'
 	);
 }
 add_action( 'wp_enqueue_scripts', 'beeladybug_enqueue_styles' );
@@ -90,11 +116,14 @@ add_action( 'wp_enqueue_scripts', 'beeladybug_enqueue_styles' );
  * @return string
  */
 function beeladybug_toggle_script() {
+	$colors = beeladybug_colors();
 	$config = array(
 		'storageKey'  => 'beeladybug.open',
 		'stateKey'    => '__BEE_LADYBUG_EXTENSION__',
 		'openLabel'   => __( 'Hide BeeLadybug on this page', 'beeladybug' ),
 		'closedLabel' => __( 'Inspect this page with BeeLadybug', 'beeladybug' ),
+		'gold'        => $colors['gold'],
+		'darkGold'    => $colors['dark_gold'],
 	);
 
 	$script = <<<'JS'
@@ -121,13 +150,62 @@ function beeladybug_toggle_script() {
     return core;
   }
 
+  function hexToRgb(hex) {
+    var value = String(hex).replace("#", "");
+    return [
+      parseInt(value.substr(0, 2), 16),
+      parseInt(value.substr(2, 2), 16),
+      parseInt(value.substr(4, 2), 16)
+    ];
+  }
+
+  function luminance(rgb) {
+    function channel(v) {
+      v = v / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+    return 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2]);
+  }
+
+  function contrast(a, b) {
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+
+  function parseColor(value) {
+    var text = String(value || "");
+    if (!/^rgba?\(/i.test(text)) return null;
+    var nums = text.match(/[\d.]+/g);
+    if (!nums || nums.length < 3) return null;
+    var alpha = nums.length > 3 ? parseFloat(nums[3]) : 1;
+    if (/%\s*\)$/.test(text)) alpha = alpha / 100;
+    if (!(alpha > 0)) return null;
+    var rgb = [];
+    for (var i = 0; i < 3; i++) {
+      rgb.push(parseFloat(nums[i]) * alpha + 255 * (1 - alpha));
+    }
+    return rgb;
+  }
+
+  // True when the toolbar is light enough that the dark gold reads better than the gold.
+  function barIsLight() {
+    var bar = document.getElementById("wpadminbar");
+    if (!bar) return false;
+    var rgb = parseColor(window.getComputedStyle(bar).backgroundColor);
+    if (!rgb) return false;
+    var bg = luminance(rgb);
+    return contrast(bg, luminance(hexToRgb(config.darkGold))) >
+      contrast(bg, luminance(hexToRgb(config.gold)));
+  }
+
   function paint(open) {
     document.documentElement.classList.toggle("beeladybug-open", !!open);
     var item = document.getElementById("wp-admin-bar-beeladybug");
     if (!item) return;
     item.classList.toggle("beeladybug-is-active", !!open);
+    item.classList.toggle("beeladybug-light-bar", barIsLight());
     var link = item.querySelector("a");
     if (!link) return;
+    link.setAttribute("role", "button");
     link.setAttribute("aria-pressed", open ? "true" : "false");
     link.setAttribute("title", open ? config.openLabel : config.closedLabel);
   }
@@ -186,8 +264,7 @@ function beeladybug_toggle_script() {
     return node.closest("#wp-admin-bar-beeladybug a");
   }
 
-  document.addEventListener("click", function (event) {
-    if (!toggleLink(event.target)) return;
+  function doToggle(event) {
     event.preventDefault();
     var position = scroll();
     var core = getCore();
@@ -199,6 +276,19 @@ function beeladybug_toggle_script() {
     window.requestAnimationFrame(function () {
       keepScroll(position);
     });
+  }
+
+  document.addEventListener("click", function (event) {
+    if (!toggleLink(event.target)) return;
+    doToggle(event);
+  }, true);
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== " " && event.key !== "Spacebar") return;
+    if (!toggleLink(event.target)) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    doToggle(event);
   }, true);
 
   document.addEventListener("auxclick", function (event) {
