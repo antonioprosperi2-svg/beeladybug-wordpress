@@ -8,18 +8,18 @@ Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Inspect DOM layout and CSS issues: overflow, blocked clicks, !important conflicts, DOM mutations, long tasks and slow resources. HTML or PDF report.
+Inspect DOM layout and CSS issues: overflow, blocked clicks, !important conflicts, and DOM mutations. HTML report.
 == Description ==
 
-BeeLadybug inspects DOM layout and CSS on the front end of your site. It reports overflow, elements that block clicks, conflicting `!important` rules, elements with a high DOM mutation rate (ANT), and long tasks or slow resources (SPIDER). It can export a full HTML report or print a PDF, both generated in your browser.
+BeeLadybug inspects DOM layout and CSS on the front end of your site. It reports overflow, elements that block clicks, conflicting `!important` rules, and elements with a high DOM mutation rate (ANT). It can export a full HTML report generated in your browser.
 
 On the public site, administrators (`manage_options`) always receive the inspector scripts, but the panel stays closed until they open it. Click BeeLadybug in the admin bar to open or close it. The click does not reload the page, does not change the URL, and leaves the scroll position where it is.
 
-ANT and SPIDER are off by default. Turn them on with their buttons in the inspector panel. The browser remembers each choice for the next page, so a watcher only runs when you asked for it.
+ANT is off by default. Turn it on with its button in the inspector panel. The browser remembers that choice for the next page, so the watcher only runs when you asked for it.
 
 The open or closed state is stored in the browser too. Leave the inspector open and go to another page on the site: it opens there too.
 
-Use F8 EXPORT for the HTML report and the PDF button beside it to print or save the same report as a PDF. Neither export makes an external request.
+Use F8 EXPORT for the HTML report. The export makes no external request.
 
 Scripts are printed in this order:
 
@@ -65,7 +65,7 @@ The file assets/content.js is a built bundle. The full, human-readable source co
 
 The bundled BeeLadybug library is released under the MIT license, which is compatible with the GPLv2 or later license of this plugin. The ANT, SPIDER and PDF code taken from [BeeLadybug-universal](https://github.com/antonioprosperi2-svg/BeeLadybug-universal) keeps its MIT credit.
 
-BeeLadybug makes no external requests and collects no data. The HTML report and the PDF are generated in your browser, not on your server.
+BeeLadybug makes no external requests and collects no data. The HTML report is generated in your browser, not on your server.
 
 == Screenshots ==
 
@@ -78,9 +78,7 @@ BeeLadybug makes no external requests and collects no data. The HTML report and 
 
 = 1.0.3 =
 * New ANT watcher: flags elements whose DOM mutation rate stays high in a one second window.
-* New SPIDER watcher: reports long tasks and slow resources through the browser PerformanceObserver.
-* ANT and SPIDER are off by default. Use their buttons in the inspector panel; the browser remembers each choice.
-* New PDF button next to the HTML export. The browser prints or saves the report as a PDF, with no external requests.
+* ANT is off by default. Use its button in the inspector panel; the browser remembers the choice.
 * The plugin now has its own version numbers, independent from the BeeLadybug library. The changelog describes what changed for the user.
 
 = 1.0.2 =

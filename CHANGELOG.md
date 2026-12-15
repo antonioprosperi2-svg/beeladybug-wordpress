@@ -11,9 +11,7 @@ WordPress.org does not read this file. The directory listing uses the Changelog 
 ### Added
 
 - ANT watcher: reports elements whose DOM mutation rate stays high in a one second window.
-- SPIDER watcher: reports long tasks and slow resources through the browser `PerformanceObserver`.
-- PDF button beside the HTML export. The report opens in the browser print dialog so it can be saved as a PDF, with no external requests.
-- Panel buttons for ANT and SPIDER. Both watchers are off by default and the browser remembers each choice.
+- Panel button for ANT. The watcher is off by default and the browser remembers the choice.
 
 ### Changed
 

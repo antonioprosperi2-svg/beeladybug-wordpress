@@ -12,6 +12,9 @@
   var PANEL_COMPACT = 360;
   var PANEL_WIDE = 680;
   var PANEL_MIN_W = 340;
+  // 1.0.3 ships the ANT button only. Flip these to bring PDF and SPIDER back.
+  var SHOW_PDF_BUTTON = false;
+  var HIDDEN_ADAPTERS = { spider: true };
   var STYLES = `
 :host {
   all: initial;
@@ -921,7 +924,9 @@
       const hint = document.createElement("span");
       hint.className = "bl-hint";
       hint.textContent = "F2 overlay \xB7 F8 export";
-      foot.append(slowBtn, freezeBtn, liveBtn, exportBtn, pdfBtn, hotkeys, askBtn, providers, adapters, hint);
+      const footButtons = [slowBtn, freezeBtn, liveBtn, exportBtn];
+      if (SHOW_PDF_BUTTON) footButtons.push(pdfBtn);
+      foot.append(...footButtons, hotkeys, askBtn, providers, adapters, hint);
       panel.append(scan, head, scroll, foot);
       overlay.append(pill, panel);
       this.#root.replaceChildren(style, overlay);
@@ -1310,7 +1315,7 @@
     #syncAdapters(state) {
       const wrap = this.#els.adapters;
       if (!wrap) return;
-      const list = (Array.isArray(state.adapters) ? state.adapters : []).filter((entry) => !entry.hotkey);
+      const list = (Array.isArray(state.adapters) ? state.adapters : []).filter((entry) => !entry.hotkey && !HIDDEN_ADAPTERS[entry.name]);
       const sig = list.map((entry) => `${entry.name}\0${entry.label}\0${entry.enabled ? 1 : 0}`).join("\n");
       if (sig === this.#adapterSig) return;
       this.#adapterSig = sig;
@@ -2031,17 +2036,25 @@
     if (log.type === "warn") return "warn";
     return "ok";
   }
+  function isHiddenReportName(name) {
+    return HIDDEN_ADAPTERS[String(name || "").toLowerCase()] === true;
+  }
   function renderHtml(report) {
     const title = `BeeLadybug report ${report.fileStamp}`;
     const viewport = report.viewport ? `${report.viewport.width}\xD7${report.viewport.height}` : "n/a";
-    const adapters = report.adapters.map((section) => {
+    const htmlReport = {
+      ...report,
+      logs: (Array.isArray(report.logs) ? report.logs : []).filter((log) => !isHiddenReportName(log && log.source)),
+      adapters: (Array.isArray(report.adapters) ? report.adapters : []).filter((section) => !isHiddenReportName(section && section.name))
+    };
+    const adapters = htmlReport.adapters.map((section) => {
       const items = section.items.filter((item) => !isFocusSkipOpacity(item));
       return {
         name: section.name,
         items: section.name === "css" ? groupImportantRows(items) : items
       };
     });
-    const summary = htmlSummary(report, adapters);
+    const summary = htmlSummary(htmlReport, adapters);
     const sections = adapters.map((section) => renderSection(section)).join("\n");
     return `<!DOCTYPE html>
 <html lang="en">
@@ -2119,7 +2132,7 @@
   </div>
   <p><button type="button" class="info-toggle" id="show-info" aria-pressed="false">show info (${summary.info})</button></p>
   <h2>CORE \xB7 LOG</h2>
-  ${renderLogTable(report.logs)}
+  ${renderLogTable(htmlReport.logs)}
   <h2>CORE \xB7 SERIES</h2>
   ${renderSeriesTable(report.series)}
   ${sections || '<h2>ADAPTERS</h2><p class="empty">No attached module exposed a snapshot.</p>'}

@@ -10,7 +10,7 @@
 
 🎮 Also on itch.io: download BeeLadybug and see my other projects on [my itch.io page](https://antonioprosperi.itch.io/).
 
-Inspect DOM layout and CSS issues: overflow, blocked clicks, !important conflicts, DOM mutations, long tasks and slow resources. HTML or PDF report.
+Inspect DOM layout and CSS issues: overflow, blocked clicks, !important conflicts, and DOM mutations. HTML report.
 
 Same inspector as the BeeLadybug browser extension, packaged as a WordPress plugin. No extension needed.
 
@@ -18,13 +18,13 @@ Same inspector as the BeeLadybug browser extension, packaged as a WordPress plug
 
 BeeLadybug is a layout and CSS inspector for your own WordPress site. It works on the public pages, opens from the admin bar, and shows what is wrong on the page you are looking at: content that overflows its container, elements that cover a button or a link and block the click, `!important` rules that fight each other, and stacking contexts.
 
-It also carries two optional watchers. ANT reports elements whose DOM mutation rate stays high in a one second window. SPIDER reports long tasks and slow resources through the browser `PerformanceObserver`. Both are off by default: turn them on with their buttons in the panel, and the browser remembers each choice for the next page.
+It also carries an optional watcher. ANT reports elements whose DOM mutation rate stays high in a one second window. It is off by default: turn it on with its button in the panel, and the browser remembers that choice for the next page.
 
-While it is open it also shows live FPS, DOM node count, DOM mutations and details about the element under the pointer. When you are done, one click (or `F8`) exports a full HTML report that downloads to your computer. The PDF button beside it opens the same report in the browser print dialog, so you can save it as a PDF without an external request.
+While it is open it also shows live FPS, DOM node count, DOM mutations and details about the element under the pointer. When you are done, one click (or `F8`) exports a full HTML report that downloads to your computer, with no external request.
 
 Only administrators (users with the `manage_options` capability) can use it. Visitors and other roles never receive the scripts, and the panel stays closed until an administrator opens it. Opening and closing does not reload the page, does not change the URL, and keeps the scroll position. The choice is remembered in the browser, so if you leave it open and go to another page of the site, it opens there too.
 
-BeeLadybug makes no external requests and collects no data. The HTML report and the PDF are generated in your browser and saved to your Downloads folder, not to your server.
+BeeLadybug makes no external requests and collects no data. The HTML report is generated in your browser and saved to your Downloads folder, not to your server.
 
 It is open source under the GPLv2 or later. Documentation and screenshots: [beeenginejs.com/ladybug/plugin](https://beeenginejs.com/ladybug/plugin/).
 
@@ -36,9 +36,7 @@ It is open source under the GPLv2 or later. Documentation and screenshots: [beee
 - Live FPS, DOM nodes, mutations and pointer info
 - Finds layout issues: overflow, blocked clicks, `!important` conflicts, stacking contexts
 - ANT: high DOM mutation rate, off by default and remembered in the browser
-- SPIDER: long tasks and slow resources, off by default and remembered in the browser
 - Exports a full HTML report to your Downloads folder
-- PDF button next to the HTML export, generated in the browser with no external requests
 - No external requests, no tracking, no data stored on your server
 
 ## Installation
