@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 WordPress.org does not read this file. The directory listing uses the Changelog section in `readme.txt`. Update both when you release a version.
 
+## [1.0.4] - 2026-12-27
+
+### Added
+
+- SPIDER watcher: reports long tasks and slow resources through the browser `PerformanceObserver`.
+- Panel button for SPIDER, next to ANT. The watcher is off by default and the browser remembers the choice.
+- The HTML report includes the SPIDER section and its log lines.
+
 ## [1.0.3] - 2026-12-12
 
 ### Added
@@ -41,6 +49,7 @@ WordPress.org does not read this file. The directory listing uses the Changelog 
 - Open or closed state is remembered in `localStorage` across front-end pages.
 - Documentation link beside Deactivate on the Plugins screen.
 
+[1.0.4]: https://github.com/antonioprosperi2-svg/beeladybug-wordpress/releases/tag/v1.0.4
 [1.0.3]: https://github.com/antonioprosperi2-svg/beeladybug-wordpress/releases/tag/v1.0.3
 [1.0.2]: https://github.com/antonioprosperi2-svg/beeladybug-wordpress/releases/tag/v1.0.2
 [1.0.1]: https://github.com/antonioprosperi2-svg/beeladybug-wordpress/releases/tag/v1.0.1

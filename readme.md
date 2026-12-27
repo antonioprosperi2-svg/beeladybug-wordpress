@@ -10,7 +10,7 @@
 
 🎮 Also on itch.io: download BeeLadybug and see my other projects on [my itch.io page](https://antonioprosperi.itch.io/).
 
-Inspect DOM layout and CSS issues: overflow, blocked clicks, !important conflicts, and DOM mutations. HTML report.
+Inspect DOM layout and CSS issues: overflow, blocked clicks, !important conflicts, DOM mutations, long tasks and slow resources. HTML report.
 
 Same inspector as the BeeLadybug browser extension, packaged as a WordPress plugin. No extension needed.
 
@@ -18,7 +18,7 @@ Same inspector as the BeeLadybug browser extension, packaged as a WordPress plug
 
 BeeLadybug is a layout and CSS inspector for your own WordPress site. It works on the public pages, opens from the admin bar, and shows what is wrong on the page you are looking at: content that overflows its container, elements that cover a button or a link and block the click, `!important` rules that fight each other, and stacking contexts.
 
-It also carries an optional watcher. ANT reports elements whose DOM mutation rate stays high in a one second window. It is off by default: turn it on with its button in the panel, and the browser remembers that choice for the next page.
+It also carries two optional watchers. ANT reports elements whose DOM mutation rate stays high in a one second window. SPIDER reports long tasks and slow resources through the browser `PerformanceObserver`. Both are off by default: turn them on with their buttons in the panel, and the browser remembers each choice for the next page.
 
 While it is open it also shows live FPS, DOM node count, DOM mutations and details about the element under the pointer. When you are done, one click (or `F8`) exports a full HTML report that downloads to your computer, with no external request.
 
@@ -36,6 +36,7 @@ It is open source under the GPLv2 or later. Documentation and screenshots: [beee
 - Live FPS, DOM nodes, mutations and pointer info
 - Finds layout issues: overflow, blocked clicks, `!important` conflicts, stacking contexts
 - ANT: high DOM mutation rate, off by default and remembered in the browser
+- SPIDER: long tasks and slow resources, off by default and remembered in the browser
 - Exports a full HTML report to your Downloads folder
 - No external requests, no tracking, no data stored on your server
 

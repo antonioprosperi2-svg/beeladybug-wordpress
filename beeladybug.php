@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: BeeLadybug
- * Description: Inspect DOM layout and CSS issues on your pages: overflow, blocked clicks, !important conflicts, high mutation rates. Export a full HTML report.
- * Version: 1.0.3
+ * Description: Inspect DOM layout and CSS issues on your pages: overflow, blocked clicks, !important conflicts, high mutation rates, long tasks and slow resources. Export a full HTML report.
+ * Version: 1.0.4
  * Author: Antonio Prosperi
  * Author URI: https://beeenginejs.com
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BEELADYBUG_VERSION', '1.0.3' );
+define( 'BEELADYBUG_VERSION', '1.0.4' );
 
 /**
  * Colors of the active admin bar item.
@@ -176,7 +176,7 @@ function beeladybug_toggle_script() {
       var setEnabled = core.setAdapterEnabled;
       core.setAdapterEnabled = function (name, enabled) {
         var result = setEnabled.call(this, name, enabled);
-        if (name !== "spider" && adapterNames.indexOf(name) !== -1) writeAdapter(name, adapterOn(this, name));
+        if (adapterNames.indexOf(name) !== -1) writeAdapter(name, adapterOn(this, name));
         return result;
       };
     }
@@ -201,10 +201,6 @@ function beeladybug_toggle_script() {
     for (var j = 0; j < adapterNames.length; j++) {
       var name = adapterNames[j];
       if (!present[name]) continue;
-      if (name === "spider") {
-        core.setAdapterEnabled("spider", false);
-        continue;
-      }
       core.setAdapterEnabled(name, readAdapter(name));
     }
   }

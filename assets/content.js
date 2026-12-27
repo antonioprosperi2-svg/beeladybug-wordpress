@@ -12,9 +12,9 @@
   var PANEL_COMPACT = 360;
   var PANEL_WIDE = 680;
   var PANEL_MIN_W = 340;
-  // 1.0.3 ships the ANT button only. Flip these to bring PDF and SPIDER back.
+  // 1.0.4 ships the ANT and SPIDER buttons. Flip SHOW_PDF_BUTTON to bring PDF back.
   var SHOW_PDF_BUTTON = false;
-  var HIDDEN_ADAPTERS = { spider: true };
+  var HIDDEN_ADAPTERS = {};
   var STYLES = `
 :host {
   all: initial;
